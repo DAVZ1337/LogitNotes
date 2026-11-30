@@ -94,12 +94,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.model.NoteAttachment
 import com.example.ui.VaultViewModel
 import com.example.ui.components.MarkdownViewer
@@ -138,11 +140,11 @@ fun NoteDetailScreen(
 
     var isDeletedLocally by remember { mutableStateOf(false) }
 
-    // Fast debounced automatic save (400ms)
-    LaunchedEffect(title, content) {
-        if (!isDeletedLocally && (title.isNotBlank() || content.isNotBlank())) {
+    // Fast debounced automatic save (400ms) - only while editing
+    LaunchedEffect(title, content, isPreviewMode) {
+        if (!isDeletedLocally && !isPreviewMode && (title.isNotBlank() || content.isNotBlank())) {
             delay(400)
-            if (!isDeletedLocally) {
+            if (!isDeletedLocally && !isPreviewMode) {
                 viewModel.saveCurrentNote()
             }
         }
@@ -467,7 +469,7 @@ fun NoteDetailScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            val fileName = "foto_${System.currentTimeMillis()}.jpg"
+            val fileName = "${context.getString(R.string.attachment_default_prefix, System.currentTimeMillis())}.jpg"
             viewModel.addAttachmentFromUri(uri, fileName)
         }
     }
@@ -477,7 +479,7 @@ fun NoteDetailScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            val fileName = "adjunto_${System.currentTimeMillis()}"
+            val fileName = context.getString(R.string.attachment_default_prefix, System.currentTimeMillis())
             viewModel.addAttachmentFromUri(uri, fileName)
         }
     }
@@ -534,7 +536,7 @@ fun NoteDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Guardando...",
+                                    text = stringResource(R.string.note_saving),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                     color = com.example.ui.theme.TextSecondaryMuted
                                 )
@@ -549,7 +551,7 @@ fun NoteDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
-                                    text = "Guardado",
+                                    text = stringResource(R.string.note_saved),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                     color = com.example.ui.theme.EmeraldSecurity
                                 )
@@ -569,7 +571,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver a la bóveda"
+                            contentDescription = stringResource(R.string.cd_back_to_vault_detail)
                         )
                     }
                 },
@@ -581,7 +583,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = if (isPreviewMode) Icons.Default.Edit else Icons.Default.Visibility,
-                            contentDescription = if (isPreviewMode) "Modo Edición" else "Vista Previa Markdown",
+                            contentDescription = if (isPreviewMode) stringResource(R.string.cd_edit_mode) else stringResource(R.string.cd_preview_mode),
                             tint = if (isPreviewMode) CyanAccent else EmeraldPrimary
                         )
                     }
@@ -593,7 +595,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Exportar Markdown (.md)",
+                            contentDescription = stringResource(R.string.cd_export_markdown),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -605,7 +607,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                            contentDescription = "Fijar nota",
+                            contentDescription = stringResource(R.string.cd_pin_note),
                             tint = if (isPinned) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -617,7 +619,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Eliminar nota",
+                            contentDescription = stringResource(R.string.cd_delete_note),
                             tint = RoseError.copy(alpha = 0.8f)
                         )
                     }
@@ -676,7 +678,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Image,
-                            contentDescription = "Adjuntar Foto",
+                            contentDescription = stringResource(R.string.cd_attach_photo),
                             tint = EmeraldLight,
                             modifier = Modifier.size(20.dp)
                         )
@@ -689,7 +691,7 @@ fun NoteDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AttachFile,
-                            contentDescription = "Adjuntar Archivo",
+                            contentDescription = stringResource(R.string.cd_attach_file),
                             tint = CyanAccent,
                             modifier = Modifier.size(20.dp)
                         )
@@ -722,7 +724,7 @@ fun NoteDetailScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Eliminar tag",
+                                contentDescription = stringResource(R.string.cd_remove_tag),
                                 tint = CyanAccent.copy(alpha = 0.7f),
                                 modifier = Modifier
                                     .size(12.dp)
@@ -750,7 +752,7 @@ fun NoteDetailScreen(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
-                            text = "Etiqueta",
+                            text = stringResource(R.string.note_add_tag),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -763,34 +765,52 @@ fun NoteDetailScreen(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             )
 
-            // Title Field
-            BasicTextField(
-                value = title,
-                onValueChange = { viewModel.updateNoteTitle(it) },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                ),
-                cursorBrush = SolidColor(EmeraldPrimary),
-                decorationBox = { innerTextField ->
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (title.isEmpty()) {
-                            Text(
-                                text = "Título de la nota...",
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                )
-                            )
+            // Title (Read-only in Preview/View Mode, Editable in Edit Mode)
+            if (isPreviewMode) {
+                Text(
+                    text = title.ifEmpty { stringResource(R.string.default_untitled_note) },
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = if (title.isEmpty()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        } else {
+                            MaterialTheme.colorScheme.onBackground
                         }
-                        innerTextField()
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .testTag("note_title_input")
-            )
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("note_title_preview")
+                )
+            } else {
+                BasicTextField(
+                    value = title,
+                    onValueChange = { viewModel.updateNoteTitle(it) },
+                    textStyle = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    ),
+                    cursorBrush = SolidColor(EmeraldPrimary),
+                    decorationBox = { innerTextField ->
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            if (title.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.note_title_placeholder),
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    )
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("note_title_input")
+                )
+            }
 
             // Markdown Formatting Toolbar (Shown only in Edit Mode)
             if (!isPreviewMode) {
@@ -868,7 +888,7 @@ fun NoteDetailScreen(
                                 ) {
                                     if (content.isEmpty()) {
                                         Text(
-                                            text = "Comienza a redactar en Markdown...\n\n# Encabezado\n- [ ] Tarea pendiente\n> Cita inspiradora\n**Texto en negrita**",
+                                            text = stringResource(R.string.note_content_placeholder),
                                             style = TextStyle(
                                                 fontSize = 16.sp,
                                                 lineHeight = 24.sp,
@@ -900,12 +920,12 @@ fun NoteDetailScreen(
     if (showAddTagDialog) {
         AlertDialog(
             onDismissRequest = { showAddTagDialog = false },
-            title = { Text("Añadir Etiqueta") },
+            title = { Text(stringResource(R.string.dialog_add_tag_title)) },
             text = {
                 OutlinedTextField(
                     value = newTagInput,
                     onValueChange = { newTagInput = it },
-                    placeholder = { Text("ej. finanzas, ideas, notas") },
+                    placeholder = { Text(stringResource(R.string.dialog_add_tag_placeholder)) },
                     singleLine = true,
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = EmeraldPrimary
@@ -923,12 +943,12 @@ fun NoteDetailScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Text("Añadir", color = Color(0xFF022C22))
+                    Text(stringResource(R.string.action_add), color = Color(0xFF022C22))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddTagDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -938,12 +958,12 @@ fun NoteDetailScreen(
     if (showFolderDialog) {
         AlertDialog(
             onDismissRequest = { showFolderDialog = false },
-            title = { Text("Mover a Carpeta") },
+            title = { Text(stringResource(R.string.dialog_move_folder_title)) },
             text = {
                 OutlinedTextField(
                     value = newFolderInput,
                     onValueChange = { newFolderInput = it },
-                    placeholder = { Text("Nombre de la carpeta") },
+                    placeholder = { Text(stringResource(R.string.dialog_folder_name_placeholder)) },
                     singleLine = true,
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = EmeraldPrimary
@@ -960,12 +980,12 @@ fun NoteDetailScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Text("Guardar", color = Color(0xFF022C22))
+                    Text(stringResource(R.string.action_save), color = Color(0xFF022C22))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showFolderDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -975,8 +995,8 @@ fun NoteDetailScreen(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("¿Eliminar nota?") },
-            text = { Text("Esta nota cifrada y sus archivos adjuntos se borrarán de forma irreversible de tu bóveda.") },
+            title = { Text(stringResource(R.string.dialog_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.dialog_delete_confirm_message)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -986,12 +1006,12 @@ fun NoteDetailScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RoseError)
                 ) {
-                    Text("Eliminar", color = Color.White)
+                    Text(stringResource(R.string.action_delete), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -1034,7 +1054,7 @@ private fun MarkdownToolbar(
             // 1. Negrita (Bold)
             ToolbarIconButton(
                 icon = Icons.Default.FormatBold,
-                label = "Negrita",
+                label = stringResource(R.string.toolbar_bold),
                 isActive = isBoldActive,
                 onClick = onToggleBold
             )
@@ -1042,7 +1062,7 @@ private fun MarkdownToolbar(
             // 2. Cursiva (Italic)
             ToolbarIconButton(
                 icon = Icons.Default.FormatItalic,
-                label = "Cursiva",
+                label = stringResource(R.string.toolbar_italic),
                 isActive = isItalicActive,
                 onClick = onToggleItalic
             )
@@ -1050,49 +1070,49 @@ private fun MarkdownToolbar(
             // 3. Encabezado / Título (H)
             ToolbarIconButton(
                 icon = Icons.Default.Title,
-                label = "Encabezado (H1/H2/H3)",
+                label = stringResource(R.string.toolbar_heading),
                 onClick = onToggleHeading
             )
 
             // 4. Lista de tareas (Checklist)
             ToolbarIconButton(
                 icon = Icons.Default.CheckBox,
-                label = "Lista de tareas",
+                label = stringResource(R.string.toolbar_checklist),
                 onClick = onToggleChecklist
             )
 
             // 5. Lista con viñetas
             ToolbarIconButton(
                 icon = Icons.AutoMirrored.Filled.FormatListBulleted,
-                label = "Lista con viñetas",
+                label = stringResource(R.string.toolbar_bullet_list),
                 onClick = onToggleBulletList
             )
 
             // 6. Lista numerada
             ToolbarIconButton(
                 icon = Icons.Default.FormatListNumbered,
-                label = "Lista numerada",
+                label = stringResource(R.string.toolbar_numbered_list),
                 onClick = onToggleNumberedList
             )
 
             // 7. Cita
             ToolbarIconButton(
                 icon = Icons.Default.FormatQuote,
-                label = "Cita",
+                label = stringResource(R.string.toolbar_quote),
                 onClick = onToggleQuote
             )
 
             // 8. Código
             ToolbarIconButton(
                 icon = Icons.Default.Code,
-                label = "Código",
+                label = stringResource(R.string.toolbar_code),
                 onClick = onToggleCode
             )
 
             // 9. Línea divisoria
             ToolbarIconButton(
                 icon = Icons.Default.HorizontalRule,
-                label = "Separador",
+                label = stringResource(R.string.toolbar_divider),
                 onClick = onInsertDivider
             )
         }
@@ -1154,7 +1174,7 @@ private fun AttachmentsSection(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Archivos Adjuntos Cifrados (${attachments.size})",
+                text = stringResource(R.string.attachments_encrypted_count, attachments.size),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -1207,7 +1227,7 @@ private fun AttachmentsSection(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "Cifrado AES-256 • ${att.sizeBytes / 1024} KB",
+                                text = stringResource(R.string.attachment_encrypted_info, att.sizeBytes / 1024),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1220,7 +1240,7 @@ private fun AttachmentsSection(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Eliminar adjunto",
+                            contentDescription = stringResource(R.string.cd_delete_attachment),
                             tint = RoseError.copy(alpha = 0.7f),
                             modifier = Modifier.size(18.dp)
                         )

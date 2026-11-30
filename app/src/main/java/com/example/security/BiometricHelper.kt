@@ -5,6 +5,8 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.example.R
+import com.example.ui.LocaleHelper
 
 object BiometricHelper {
 
@@ -22,12 +24,17 @@ object BiometricHelper {
 
     fun showBiometricPrompt(
         activity: FragmentActivity,
-        title: String = "Desbloquear Bóveda",
-        subtitle: String = "Usa tu huella, rostro o credenciales para descifrar tus notas",
-        negativeButtonText: String = "Usar Contraseña",
+        title: String? = null,
+        subtitle: String? = null,
+        negativeButtonText: String? = null,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
+        val locCtx = LocaleHelper.applySavedLocale(activity)
+        val promptTitle = title ?: locCtx.getString(R.string.biometric_unlock_title)
+        val promptSubtitle = subtitle ?: locCtx.getString(R.string.biometric_unlock_subtitle)
+        val promptNegative = negativeButtonText ?: locCtx.getString(R.string.biometric_negative_btn)
+
         try {
             val executor = ContextCompat.getMainExecutor(activity)
             val biometricPrompt = BiometricPrompt(
@@ -46,22 +53,22 @@ object BiometricHelper {
 
                     override fun onAuthenticationFailed() {
                         super.onAuthenticationFailed()
-                        onError("Autenticación no reconocida.")
+                        onError(locCtx.getString(R.string.biometric_auth_failed))
                     }
                 }
             )
 
             val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(title)
-                .setSubtitle(subtitle)
-                .setNegativeButtonText(negativeButtonText)
+                .setTitle(promptTitle)
+                .setSubtitle(promptSubtitle)
+                .setNegativeButtonText(promptNegative)
                 .setConfirmationRequired(false)
                 .build()
 
             biometricPrompt.authenticate(promptInfo)
         } catch (e: Exception) {
             e.printStackTrace()
-            onError("Biometría no disponible en este dispositivo: ${e.message}")
+            onError(locCtx.getString(R.string.biometric_unavailable, e.message ?: ""))
         }
     }
 }

@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LogitNotes</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_create">Crear</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_back">Volver</string>
+    <string name="action_add">Añadir</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_clear">Limpiar</string>
+    <string name="action_lock">Bloquear</string>
+
+    <!-- ViewModel & Repository -->
+    <string name="error_master_password_length">La contraseña maestra debe tener al menos 4 caracteres</string>
+    <string name="default_vault_name">Mi Bóveda</string>
+    <string name="error_init_vault">Error al inicializar la bóveda</string>
+    <string name="status_folder_configured">Carpeta configurada: %1$s</string>
+    <string name="error_wrong_password">Contraseña maestra incorrecta</string>
+    <string name="error_biometric_auth">Error en autenticación biométrica</string>
+    <string name="default_new_folder">Nueva Carpeta</string>
+    <string name="status_folder_renamed">Carpeta renombrada a %1$s</string>
+    <string name="status_folder_deleted">Carpeta eliminada (notas movidas a General)</string>
+    <string name="folder_general">General</string>
+    <string name="folder_imported">Importadas</string>
+    <string name="default_untitled_note">Nota sin título</string>
+    <string name="status_folder_updated">Carpeta actualizada: %1$s</string>
+    <string name="status_notes_synced">Notas sincronizadas en formato .md</string>
+    <string name="status_note_deleted">Nota eliminada</string>
+    <string name="default_note_with_attachment">Nota con adjunto</string>
+    <string name="default_note_title">Nota</string>
+    <string name="share_export_markdown">Exportar Nota Markdown</string>
+    <string name="status_generating_zip">Generando archivo ZIP de la bóveda...</string>
+    <string name="status_vault_exported">Bóveda exportada exitosamente</string>
+    <string name="share_export_vault_zip">Exportar Bóveda LogitNotes (.zip)</string>
+    <string name="status_export_error">Error al exportar: %1$s</string>
+    <string name="status_note_imported">Nota importada con éxito</string>
+    <string name="status_import_error">Error al importar nota: %1$s</string>
+    <string name="status_share_error">Error al compartir archivo: %1$s</string>
+
+    <!-- BiometricHelper -->
+    <string name="biometric_unlock_title">Desbloquear Bóveda</string>
+    <string name="biometric_unlock_subtitle">Usa tu huella, rostro o credenciales para descifrar tus notas</string>
+    <string name="biometric_negative_btn">Usar Contraseña</string>
+    <string name="biometric_auth_failed">Autenticación no reconocida.</string>
+    <string name="biometric_unavailable">Biometría no disponible en este dispositivo: %1$s</string>
+
+    <!-- LockScreen -->
+    <string name="lock_biometric_prompt_title">Desbloquear LogitNotes</string>
+    <string name="lock_biometric_prompt_subtitle">Usa tu huella dactilar o reconocimiento facial</string>
+    <string name="lock_create_new_vault">Crear Nueva Bóveda</string>
+    <string name="lock_subtitle_unlock">Bóveda 100% local y cifrada. Identifícate con huella dactilar, rostro o contraseña.</string>
+    <string name="lock_subtitle_setup">Configura el nombre, almacenamiento local y tu contraseña personal (sin contraseñas por defecto).</string>
+    <string name="lock_unlock_biometric_btn">Desbloquear con Huella / Cara</string>
+    <string name="lock_or_password">"  o con contraseña  "</string>
+    <string name="lock_master_password_label">Contraseña Maestra</string>
+    <string name="lock_show_password_cd">Mostrar contraseña</string>
+    <string name="lock_open_vault_btn">Abrir Bóveda</string>
+    <string name="lock_vault_name_label">Nombre de la Bóveda</string>
+    <string name="lock_vault_name_placeholder">Ej. David, Mi Bóveda Secreta...</string>
+    <string name="lock_notes_folder_label">Carpeta donde se guardarán las notas (.md):</string>
+    <string name="lock_pick_explorer_title">Elegir con Explorador de Archivos</string>
+    <string name="lock_selected_folder_prefix">✓ Carpeta: %1$s</string>
+    <string name="lock_pick_explorer_desc">Abre el gestor de archivos para elegir cualquier carpeta</string>
+    <string name="lock_change_picked_folder">Cambiar Carpeta Elegida</string>
+    <string name="lock_open_explorer_btn">Abrir Explorador de Archivos</string>
+    <string name="lock_documents_title">Carpeta Documentos Predeterminada</string>
+    <string name="lock_documents_desc">Guarda directamente en Documents/LogitNotes</string>
+    <string name="lock_sandbox_title">Almacenamiento Interno Protegido</string>
+    <string name="lock_sandbox_desc">Aislado dentro de la aplicación para máxima privacidad</string>
+    <string name="lock_master_password_min">Contraseña Maestra (Mín. 4 caracteres)</string>
+    <string name="lock_confirm_password_label">Confirmar Contraseña Maestra</string>
+    <string name="lock_password_too_short">⚠️ Mínimo 4 caracteres</string>
+    <string name="lock_password_valid_length">✓ Longitud válida</string>
+    <string name="lock_passwords_match">✓ Contraseñas coinciden</string>
+    <string name="lock_passwords_mismatch">✕ No coinciden</string>
+    <string name="lock_password_tip">💡 Elige tu propia contraseña personal. No hay claves por defecto.</string>
+    <string name="lock_biometric_switch_title">Huella Dactilar o Reconocimiento Facial</string>
+    <string name="lock_biometric_switch_desc">Desbloqueo biométrico rápido y seguro</string>
+    <string name="lock_create_vault_btn">Crear Bóveda Cifrada</string>
+    <string name="lock_footer_crypto">Cifrado Militar AES-256-GCM y PBKDF2 (100k iteraciones)</string>
+    <string name="chosen_folder_fallback">Carpeta elegida</string>
+
+    <!-- VaultListScreen -->
+    <string name="cd_new_note">Nueva Nota</string>
+    <string name="cd_search_notes">Buscar notas</string>
+    <string name="cd_switch_to_light">Cambiar a modo claro</string>
+    <string name="cd_switch_to_dark">Cambiar a modo oscuro</string>
+    <string name="cd_settings">Ajustes</string>
+    <string name="search_vault_placeholder">Buscar en toda la bóveda...</string>
+    <string name="cd_close_search">Cerrar búsqueda</string>
+    <string name="search_results_count">Resultados (%1$d)</string>
+    <string name="action_close_search">Cerrar búsqueda</string>
+    <string name="search_no_results">No se encontraron notas para \"%1$s\"</string>
+    <string name="all_notes_count">Todas las notas (%1$d)</string>
+    <string name="cd_back_to_vault">Volver a Bóveda</string>
+    <string name="vault_spaced_header">B Ó V E D A</string>
+    <string name="cd_rename_folder">Renombrar carpeta</string>
+    <string name="search_in_folder_placeholder">Buscar notas en %1$s...</string>
+    <string name="empty_folder_title">No hay notas en %1$s</string>
+    <string name="empty_folder_subtitle">Pulsa el botón + para escribir tu primera nota</string>
+    <string name="dialog_new_folder_title">Nueva Carpeta</string>
+    <string name="dialog_new_folder_placeholder">Nombre de la carpeta (ej. dvid, proyectos)</string>
+    <string name="dialog_rename_folder_title">Renombrar Carpeta</string>
+    <string name="dialog_rename_folder_message">Introduce el nuevo nombre para la carpeta \"%1$s\":</string>
+    <string name="dialog_folder_name_placeholder">Nombre de la carpeta</string>
+    <string name="dialog_delete_note_title">Eliminar nota</string>
+    <string name="dialog_delete_note_message">¿Seguro que deseas eliminar permanentemente la nota \"%1$s\"? Se borrará de la carpeta \"%2$s\" y de los archivos del dispositivo.</string>
+    <string name="dialog_vault_name_title">Nombre de la Bóveda</string>
+    <string name="dialog_vault_name_placeholder">Tu nombre o nombre de bóveda</string>
+    <string name="folder_notes_count">%1$d notas</string>
+    <string name="add_folder_card">+ Carpeta</string>
+    <string name="cd_unpin">Desfijar</string>
+    <string name="cd_pin">Fijar</string>
+    <string name="cd_delete_note">Eliminar nota</string>
+
+    <!-- NoteDetailScreen -->
+    <string name="note_saving">Guardando...</string>
+    <string name="note_saved">Guardado</string>
+    <string name="cd_back_to_vault_detail">Volver a la bóveda</string>
+    <string name="cd_edit_mode">Modo Edición</string>
+    <string name="cd_preview_mode">Vista Previa Markdown</string>
+    <string name="cd_export_markdown">Exportar Markdown (.md)</string>
+    <string name="cd_pin_note">Fijar nota</string>
+    <string name="cd_attach_photo">Adjuntar Foto</string>
+    <string name="cd_attach_file">Adjuntar Archivo</string>
+    <string name="cd_remove_tag">Eliminar tag</string>
+    <string name="note_add_tag">Etiqueta</string>
+    <string name="note_title_placeholder">Título de la nota...</string>
+    <string name="note_content_placeholder">Comienza a redactar en Markdown...\n\n# Encabezado\n- [ ] Tarea pendiente\n> Cita inspiradora\n**Texto en negrita**</string>
+    <string name="dialog_add_tag_title">Añadir Etiqueta</string>
+    <string name="dialog_add_tag_placeholder">ej. finanzas, ideas, notas</string>
+    <string name="dialog_move_folder_title">Mover a Carpeta</string>
+    <string name="dialog_delete_confirm_title">¿Eliminar nota?</string>
+    <string name="dialog_delete_confirm_message">Esta nota cifrada y sus archivos adjuntos se borrarán de forma irreversible de tu bóveda.</string>
+    <string name="toolbar_bold">Negrita</string>
+    <string name="toolbar_italic">Cursiva</string>
+    <string name="toolbar_heading">Encabezado (H1/H2/H3)</string>
+    <string name="toolbar_checklist">Lista de tareas</string>
+    <string name="toolbar_bullet_list">Lista con viñetas</string>
+    <string name="toolbar_numbered_list">Lista numerada</string>
+    <string name="toolbar_quote">Cita</string>
+    <string name="toolbar_code">Código</string>
+    <string name="toolbar_divider">Separador</string>
+    <string name="attachments_encrypted_count">Archivos Adjuntos Cifrados (%1$d)</string>
+    <string name="attachment_encrypted_info">Cifrado AES-256 • %1$d KB</string>
+    <string name="cd_delete_attachment">Eliminar adjunto</string>
+    <string name="attachment_default_prefix">adjunto_%1$d</string>
+
+    <!-- MarkdownViewer -->
+    <string name="markdown_empty_hint">Nota vacía. Toca el modo de edición para comenzar a escribir.</string>
+    <string name="cd_completed">Completado</string>
+    <string name="cd_pending">Pendiente</string>
+
+    <!-- SettingsScreen -->
+    <string name="settings_title">Ajustes de la Bóveda</string>
+    <string name="settings_dark_mode_title">Modo Oscuro</string>
+    <string name="settings_dark_mode_on">Tema cálido oscuro activo</string>
+    <string name="settings_dark_mode_off">Tema marfil cálido activo</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_system">Automático (Sistema)</string>
+    <string name="settings_language_dialog_title">Seleccionar Idioma</string>
+    <string name="settings_local_storage_title">Almacenamiento 100% Local</string>
+    <string name="settings_local_storage_desc">Tus notas se guardan de forma exclusiva en el almacenamiento interno de tu dispositivo con cifrado AES-256-GCM. Sin servidores, sin telemetría y sin dependencias externas.</string>
+    <string name="settings_crypto_title">Cifrado Militar AES-256-GCM</string>
+    <string name="settings_crypto_desc">Clave derivada por PBKDF2 (100.000 iteraciones)</string>
+    <string name="settings_folder_title">Carpeta de Notas (.md)</string>
+    <string name="settings_folder_desc">Cada nota se guarda automáticamente como un archivo .md estándar dentro de esta carpeta, organizada en subcarpetas:</string>
+    <string name="settings_active_path">Ruta activa:</string>
+    <string name="settings_change_folder">Cambiar Carpeta</string>
+    <string name="settings_sync_md">Sincronizar .md</string>
+    <string name="settings_security_title">Seguridad y Bloqueo</string>
+    <string name="settings_biometric_title">Desbloqueo Biométrico</string>
+    <string name="settings_biometric_desc">Abrir con huella dactilar o reconocimiento facial</string>
+    <string name="settings_lock_now">Bloquear Bóveda Inmediatamente</string>
+    <string name="settings_backup_title">Copia de Seguridad y Markdown</string>
+    <string name="settings_backup_desc">Exporta tus notas en archivos estándar .md organizados en carpetas con adjuntos, 100% interoperables y portables.</string>
+    <string name="settings_export_zip">Exportar Bóveda Completa (.zip)</string>
+    <string name="settings_import_md">Importar Nota Markdown (.md)</string>
+    <string name="settings_tech_details_title">Detalles Técnicos</string>
+    <string name="spec_app">Aplicación</string>
+    <string name="spec_encryption">Cifrado</string>
+    <string name="spec_encryption_value">AES-256-GCM Autenticado</string>
+    <string name="spec_storage">Almacenamiento</string>
+    <string name="spec_storage_value">100% Local en Dispositivo</string>
+    <string name="spec_notes_count">Notas almacenadas</string>
+    <string name="spec_folders_count">Carpetas creadas</string>
+    <string name="spec_attachments_count">Archivos adjuntos</string>
+    <string name="spec_disk_size">Tamaño en disco</string>
+    <string name="spec_save_location">Ubicación de guardado</string>
+    <string name="dialog_select_folder_title">Seleccionar Carpeta de Notas</string>
+    <string name="dialog_select_folder_desc">Selecciona cómo deseas guardar los archivos .md:</string>
+    <string name="storage_documents_option">Carpeta Documentos (Documents/LogitNotes)</string>
+    <string name="storage_downloads_option">Carpeta Descargas (Download/LogitNotes)</string>
+    <string name="storage_sandbox_option">Almacenamiento Interno Protegido</string>
+
+    <!-- VaultFileManager -->
+    <string name="storage_desc_saf">Carpeta de Explorador (%1$s)</string>
+    <string name="storage_desc_documents">Carpeta Documentos (%1$s)</string>
+    <string name="storage_desc_downloads">Carpeta Descargas (%1$s)</string>
+    <string name="storage_desc_custom">Ruta Personalizada (%1$s)</string>
+    <string name="storage_desc_sandbox">Almacenamiento Interno Protegido (%1$s)</string>
+    <string name="storage_saf_fallback">Carpeta en Explorador de Archivos</string>
+    <string name="storage_saf_explorer">Explorador de Archivos (%1$s)</string>
+</resources>

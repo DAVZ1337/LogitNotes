@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
@@ -59,10 +60,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.ui.AppLanguage
 import com.example.ui.VaultViewModel
 import com.example.ui.theme.BorderSubtleWarm
 import com.example.ui.theme.CanvasBgWarm
@@ -94,16 +98,18 @@ fun SettingsScreen(
     val vaultStoragePath by viewModel.vaultStoragePath.collectAsState()
     val vaultStorageType by viewModel.vaultStorageType.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val appLanguage by viewModel.appLanguage.collectAsState()
 
     var biometricEnabled by remember { mutableStateOf(viewModel.isBiometricEnabled) }
     var showChangePathDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
         if (uri != null) {
             val doc = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, uri)
-            val friendlyName = doc?.name ?: "Carpeta elegida"
+            val friendlyName = doc?.name ?: context.getString(R.string.chosen_folder_fallback)
             viewModel.setVaultTreeUri(uri, friendlyName)
             showChangePathDialog = false
         }
@@ -137,7 +143,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Ajustes de la Bóveda",
+                        text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Serif,
@@ -152,7 +158,7 @@ fun SettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
+                            contentDescription = stringResource(R.string.action_back),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -198,7 +204,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.width(14.dp))
                         Column {
                             Text(
-                                text = "Modo Oscuro",
+                                text = stringResource(R.string.settings_dark_mode_title),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -206,7 +212,7 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = if (isDarkMode) "Tema cálido oscuro activo" else "Tema marfil cálido activo",
+                                text = if (isDarkMode) stringResource(R.string.settings_dark_mode_on) else stringResource(R.string.settings_dark_mode_off),
                                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -222,6 +228,59 @@ fun SettingsScreen(
                             checkedTrackColor = MaterialTheme.colorScheme.primary
                         )
                     )
+                }
+            }
+
+            // 0b. Idioma / Language Selector
+            val selectedLanguage = AppLanguage.fromCode(appLanguage)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { showLanguageDialog = true }
+                    .testTag("language_settings_card"),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.settings_language_title),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (selectedLanguage == AppLanguage.SYSTEM) {
+                                    stringResource(R.string.settings_language_system)
+                                } else {
+                                    selectedLanguage.nativeName
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
 
@@ -242,7 +301,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Almacenamiento 100% Local",
+                            text = stringResource(R.string.settings_local_storage_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimaryDark
@@ -253,7 +312,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Tus notas se guardan de forma exclusiva en el almacenamiento interno de tu dispositivo con cifrado AES-256-GCM. Sin servidores, sin telemetría y sin dependencias externas.",
+                        text = stringResource(R.string.settings_local_storage_desc),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                         color = TextSecondaryMuted
                     )
@@ -273,12 +332,12 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "Cifrado Militar AES-256-GCM",
+                                    text = stringResource(R.string.settings_crypto_title),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = TextPrimaryDark
                                 )
                                 Text(
-                                    text = "Clave derivada por PBKDF2 (100.000 iteraciones)",
+                                    text = stringResource(R.string.settings_crypto_desc),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondaryMuted
                                 )
@@ -305,7 +364,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Carpeta de Notas (.md)",
+                            text = stringResource(R.string.settings_folder_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimaryDark
@@ -316,7 +375,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Cada nota se guarda automáticamente como un archivo .md estándar dentro de esta carpeta, organizada en subcarpetas:",
+                        text = stringResource(R.string.settings_folder_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondaryMuted
                     )
@@ -331,7 +390,7 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "Ruta activa:",
+                                text = stringResource(R.string.settings_active_path),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = TextSecondaryMuted
                             )
@@ -361,7 +420,7 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, BorderSubtleWarm)
                         ) {
-                            Text("Cambiar Carpeta", color = TextPrimaryDark)
+                            Text(stringResource(R.string.settings_change_folder), color = TextPrimaryDark)
                         }
 
                         Button(
@@ -381,7 +440,7 @@ fun SettingsScreen(
                                     color = Color.White
                                 )
                             } else {
-                                Text("Sincronizar .md", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.settings_sync_md), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -405,7 +464,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Seguridad y Bloqueo",
+                            text = stringResource(R.string.settings_security_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimaryDark
@@ -423,12 +482,12 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Desbloqueo Biométrico",
+                                    text = stringResource(R.string.settings_biometric_title),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                     color = TextPrimaryDark
                                 )
                                 Text(
-                                    text = "Abrir con huella dactilar o reconocimiento facial",
+                                    text = stringResource(R.string.settings_biometric_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondaryMuted
                                 )
@@ -463,7 +522,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Bloquear Bóveda Inmediatamente")
+                        Text(stringResource(R.string.settings_lock_now))
                     }
                 }
             }
@@ -485,7 +544,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Copia de Seguridad y Markdown",
+                            text = stringResource(R.string.settings_backup_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimaryDark
@@ -496,7 +555,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Exporta tus notas en archivos estándar .md organizados en carpetas con adjuntos, 100% interoperables y portables.",
+                        text = stringResource(R.string.settings_backup_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondaryMuted
                     )
@@ -525,7 +584,7 @@ fun SettingsScreen(
                         } else {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Exportar Bóveda Completa (.zip)", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.settings_export_zip), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -544,7 +603,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Importar Nota Markdown (.md)")
+                        Text(stringResource(R.string.settings_import_md))
                     }
 
                     AnimatedVisibility(visible = statusMessage != null) {
@@ -575,7 +634,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Detalles Técnicos",
+                            text = stringResource(R.string.settings_tech_details_title),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimaryDark
@@ -585,14 +644,14 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    SpecRow("Aplicación", "LogitNotes")
-                    SpecRow("Cifrado", "AES-256-GCM Autenticado")
-                    SpecRow("Almacenamiento", "100% Local en Dispositivo")
-                    SpecRow("Notas almacenadas", "${vaultStats.totalNotes}")
-                    SpecRow("Carpetas creadas", "${vaultStats.totalFolders}")
-                    SpecRow("Archivos adjuntos", "${vaultStats.totalAttachments}")
-                    SpecRow("Tamaño en disco", Formatter.formatFileSize(context, vaultStats.vaultSizeBytes))
-                    SpecRow("Ubicación de guardado", vaultStats.storageLocationDesc)
+                    SpecRow(stringResource(R.string.spec_app), stringResource(R.string.app_name))
+                    SpecRow(stringResource(R.string.spec_encryption), stringResource(R.string.spec_encryption_value))
+                    SpecRow(stringResource(R.string.spec_storage), stringResource(R.string.spec_storage_value))
+                    SpecRow(stringResource(R.string.spec_notes_count), "${vaultStats.totalNotes}")
+                    SpecRow(stringResource(R.string.spec_folders_count), "${vaultStats.totalFolders}")
+                    SpecRow(stringResource(R.string.spec_attachments_count), "${vaultStats.totalAttachments}")
+                    SpecRow(stringResource(R.string.spec_disk_size), Formatter.formatFileSize(context, vaultStats.vaultSizeBytes))
+                    SpecRow(stringResource(R.string.spec_save_location), vaultStats.storageLocationDesc)
                 }
             }
 
@@ -600,19 +659,70 @@ fun SettingsScreen(
         }
     }
 
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.settings_language_dialog_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        val label = if (lang == AppLanguage.SYSTEM) {
+                            stringResource(R.string.settings_language_system)
+                        } else {
+                            lang.nativeName
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    viewModel.setAppLanguage(lang.code)
+                                    showLanguageDialog = false
+                                }
+                                .padding(vertical = 6.dp)
+                                .testTag("language_option_${lang.code}")
+                        ) {
+                            RadioButton(
+                                selected = appLanguage == lang.code,
+                                onClick = {
+                                    viewModel.setAppLanguage(lang.code)
+                                    showLanguageDialog = false
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text(stringResource(R.string.action_close), color = TextSecondaryMuted)
+                }
+            }
+        )
+    }
+
     if (showChangePathDialog) {
         AlertDialog(
             onDismissRequest = { showChangePathDialog = false },
             title = {
                 Text(
-                    text = "Seleccionar Carpeta de Notas",
+                    text = stringResource(R.string.dialog_select_folder_title),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Selecciona cómo deseas guardar los archivos .md:",
+                        text = stringResource(R.string.dialog_select_folder_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondaryMuted
                     )
@@ -626,7 +736,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Abrir Explorador de Archivos", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.lock_open_explorer_btn), fontWeight = FontWeight.Bold)
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -651,7 +761,7 @@ fun SettingsScreen(
                             }
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Carpeta Documentos (Documents/LogitNotes)")
+                        Text(stringResource(R.string.storage_documents_option))
                     }
 
                     // Descargas
@@ -674,7 +784,7 @@ fun SettingsScreen(
                             }
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Carpeta Descargas (Download/LogitNotes)")
+                        Text(stringResource(R.string.storage_downloads_option))
                     }
 
                     // Interno
@@ -697,14 +807,14 @@ fun SettingsScreen(
                             }
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Almacenamiento Interno Protegido")
+                        Text(stringResource(R.string.storage_sandbox_option))
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showChangePathDialog = false }) {
-                    Text("Cerrar", color = TextSecondaryMuted)
+                    Text(stringResource(R.string.action_close), color = TextSecondaryMuted)
                 }
             }
         )

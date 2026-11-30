@@ -78,6 +78,7 @@ import com.example.ui.VaultViewModel
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.ui.theme.BorderSubtleWarm
 import com.example.ui.theme.CanvasBgWarm
@@ -114,17 +115,23 @@ fun LockScreen(
             customTreeUri = uri
             storageOption = "SAF_TREE"
             val doc = DocumentFile.fromTreeUri(context, uri)
-            customFolderName = doc?.name ?: "Carpeta elegida"
+            customFolderName = doc?.name ?: context.getString(R.string.chosen_folder_fallback)
         }
     }
+
+    val biometricPromptTitle = stringResource(R.string.lock_biometric_prompt_title)
+    val biometricPromptSubtitle = stringResource(R.string.lock_biometric_prompt_subtitle)
+    val biometricUnlockTitle = stringResource(R.string.biometric_unlock_title)
+    val biometricNegativeText = stringResource(R.string.biometric_negative_btn)
 
     // Auto-prompt biometrics if initialized and enabled
     LaunchedEffect(isInitialized, viewModel.isBiometricEnabled) {
         if (isInitialized && viewModel.isBiometricAvailable && viewModel.isBiometricEnabled && activity != null) {
             BiometricHelper.showBiometricPrompt(
                 activity = activity,
-                title = "Desbloquear LogitNotes",
-                subtitle = "Usa tu huella dactilar o reconocimiento facial",
+                title = biometricPromptTitle,
+                subtitle = biometricPromptSubtitle,
+                negativeButtonText = biometricNegativeText,
                 onSuccess = { viewModel.unlockWithBiometric() },
                 onError = { /* fallback to password */ }
             )
@@ -177,7 +184,7 @@ fun LockScreen(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = if (isInitialized) vaultOwnerName else "Crear Nueva Bóveda",
+                text = if (isInitialized) vaultOwnerName else stringResource(R.string.lock_create_new_vault),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontFamily = FontFamily.Serif,
                     fontWeight = FontWeight.Normal,
@@ -191,9 +198,9 @@ fun LockScreen(
 
             Text(
                 text = if (isInitialized)
-                    "Bóveda 100% local y cifrada. Identifícate con huella dactilar, rostro o contraseña."
+                    stringResource(R.string.lock_subtitle_unlock)
                 else
-                    "Configura el nombre, almacenamiento local y tu contraseña personal (sin contraseñas por defecto).",
+                    stringResource(R.string.lock_subtitle_setup),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = TextSecondaryMuted,
                 textAlign = TextAlign.Center,
@@ -221,8 +228,9 @@ fun LockScreen(
                                 onClick = {
                                     BiometricHelper.showBiometricPrompt(
                                         activity = activity,
-                                        title = "Desbloquear Bóveda",
-                                        subtitle = "Usa tu huella dactilar o reconocimiento facial",
+                                        title = biometricUnlockTitle,
+                                        subtitle = biometricPromptSubtitle,
+                                        negativeButtonText = biometricNegativeText,
                                         onSuccess = { viewModel.unlockWithBiometric() },
                                         onError = { /* fallback to password */ }
                                     )
@@ -244,7 +252,7 @@ fun LockScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Desbloquear con Huella / Cara",
+                                    text = stringResource(R.string.lock_unlock_biometric_btn),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 15.sp
@@ -260,7 +268,7 @@ fun LockScreen(
                             ) {
                                 Box(modifier = Modifier.weight(1f).height(1.dp).background(BorderSubtleWarm))
                                 Text(
-                                    text = "  o con contraseña  ",
+                                    text = stringResource(R.string.lock_or_password),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextSecondaryMuted
                                 )
@@ -277,7 +285,7 @@ fun LockScreen(
                                 password = it
                                 viewModel.clearUnlockError()
                             },
-                            label = { Text("Contraseña Maestra", color = TextSecondaryMuted) },
+                            label = { Text(stringResource(R.string.lock_master_password_label), color = TextSecondaryMuted) },
                             leadingIcon = {
                                 Icon(Icons.Default.Key, contentDescription = null, tint = TextSecondaryMuted)
                             },
@@ -285,7 +293,7 @@ fun LockScreen(
                                 IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                     Icon(
                                         imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = "Mostrar contraseña",
+                                        contentDescription = stringResource(R.string.lock_show_password_cd),
                                         tint = TextSecondaryMuted
                                     )
                                 }
@@ -329,7 +337,7 @@ fun LockScreen(
                             )
                         ) {
                             Text(
-                                text = "Abrir Bóveda",
+                                text = stringResource(R.string.lock_open_vault_btn),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -342,8 +350,8 @@ fun LockScreen(
                         OutlinedTextField(
                             value = vaultNameInput,
                             onValueChange = { vaultNameInput = it },
-                            label = { Text("Nombre de la Bóveda", color = TextSecondaryMuted) },
-                            placeholder = { Text("Ej. David, Mi Bóveda Secreta...") },
+                            label = { Text(stringResource(R.string.lock_vault_name_label), color = TextSecondaryMuted) },
+                            placeholder = { Text(stringResource(R.string.lock_vault_name_placeholder)) },
                             leadingIcon = {
                                 Icon(Icons.Default.Badge, contentDescription = null, tint = TextSecondaryMuted)
                             },
@@ -362,7 +370,7 @@ fun LockScreen(
 
                         // 2. Carpeta donde se guardarán las notas (.md)
                         Text(
-                            text = "Carpeta donde se guardarán las notas (.md):",
+                            text = stringResource(R.string.lock_notes_folder_label),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimaryDark
@@ -401,15 +409,15 @@ fun LockScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Elegir con Explorador de Archivos",
+                                            text = stringResource(R.string.lock_pick_explorer_title),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                             color = TextPrimaryDark
                                         )
                                         Text(
                                             text = if (customFolderName != null)
-                                                "✓ Carpeta: $customFolderName"
+                                                stringResource(R.string.lock_selected_folder_prefix, customFolderName!!)
                                             else
-                                                "Abre el gestor de archivos para elegir cualquier carpeta",
+                                                stringResource(R.string.lock_pick_explorer_desc),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 color = if (customFolderName != null) EmeraldSecurity else TextSecondaryMuted,
                                                 fontWeight = if (customFolderName != null) FontWeight.Bold else FontWeight.Normal
@@ -442,7 +450,7 @@ fun LockScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = if (customFolderName != null) "Cambiar Carpeta Elegida" else "Abrir Explorador de Archivos",
+                                        text = stringResource(if (customFolderName != null) R.string.lock_change_picked_folder else R.string.lock_open_explorer_btn),
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                     )
                                 }
@@ -476,12 +484,12 @@ fun LockScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        text = "Carpeta Documentos Predeterminada",
+                                        text = stringResource(R.string.lock_documents_title),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         color = TextPrimaryDark
                                     )
                                     Text(
-                                        text = "Guarda directamente en Documents/LogitNotes",
+                                        text = stringResource(R.string.lock_documents_desc),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextSecondaryMuted
                                     )
@@ -516,12 +524,12 @@ fun LockScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        text = "Almacenamiento Interno Protegido",
+                                        text = stringResource(R.string.lock_sandbox_title),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         color = TextPrimaryDark
                                     )
                                     Text(
-                                        text = "Aislado dentro de la aplicación para máxima privacidad",
+                                        text = stringResource(R.string.lock_sandbox_desc),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextSecondaryMuted
                                     )
@@ -538,7 +546,7 @@ fun LockScreen(
                                 password = it
                                 viewModel.clearUnlockError()
                             },
-                            label = { Text("Contraseña Maestra (Mín. 4 caracteres)", color = TextSecondaryMuted) },
+                            label = { Text(stringResource(R.string.lock_master_password_min), color = TextSecondaryMuted) },
                             leadingIcon = {
                                 Icon(Icons.Default.Key, contentDescription = null, tint = TextSecondaryMuted)
                             },
@@ -546,7 +554,7 @@ fun LockScreen(
                                 IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                     Icon(
                                         imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        contentDescription = "Mostrar contraseña",
+                                        contentDescription = stringResource(R.string.lock_show_password_cd),
                                         tint = TextSecondaryMuted
                                     )
                                 }
@@ -573,7 +581,7 @@ fun LockScreen(
                                 confirmPassword = it
                                 viewModel.clearUnlockError()
                             },
-                            label = { Text("Confirmar Contraseña Maestra", color = TextSecondaryMuted) },
+                            label = { Text(stringResource(R.string.lock_confirm_password_label), color = TextSecondaryMuted) },
                             leadingIcon = {
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = TextSecondaryMuted)
                             },
@@ -600,13 +608,13 @@ fun LockScreen(
                             ) {
                                 if (password.length < 4) {
                                     Text(
-                                        text = "⚠️ Mínimo 4 caracteres",
+                                        text = stringResource(R.string.lock_password_too_short),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = FolderAmber
                                     )
                                 } else {
                                     Text(
-                                        text = "✓ Longitud válida",
+                                        text = stringResource(R.string.lock_password_valid_length),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextSecondaryMuted
                                     )
@@ -615,13 +623,13 @@ fun LockScreen(
                                 if (confirmPassword.isNotEmpty()) {
                                     if (password == confirmPassword) {
                                         Text(
-                                            text = "✓ Contraseñas coinciden",
+                                            text = stringResource(R.string.lock_passwords_match),
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                             color = com.example.ui.theme.EmeraldSecurity
                                         )
                                     } else {
                                         Text(
-                                            text = "✕ No coinciden",
+                                            text = stringResource(R.string.lock_passwords_mismatch),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = RoseError
                                         )
@@ -632,7 +640,7 @@ fun LockScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "💡 Elige tu propia contraseña personal. No hay claves por defecto.",
+                            text = stringResource(R.string.lock_password_tip),
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                             color = TextSecondaryMuted,
                             modifier = Modifier.fillMaxWidth()
@@ -660,12 +668,12 @@ fun LockScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {
                                         Text(
-                                            text = "Huella Dactilar o Reconocimiento Facial",
+                                            text = stringResource(R.string.lock_biometric_switch_title),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                             color = TextPrimaryDark
                                         )
                                         Text(
-                                            text = "Desbloqueo biométrico rápido y seguro",
+                                            text = stringResource(R.string.lock_biometric_switch_desc),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = TextSecondaryMuted
                                         )
@@ -684,11 +692,12 @@ fun LockScreen(
 
                         Spacer(modifier = Modifier.height(20.dp))
 
+                        val defaultVaultName = stringResource(R.string.default_vault_name)
                         // Botón Crear Bóveda
                         Button(
                             onClick = {
                                 if (password == confirmPassword && password.length >= 4) {
-                                    val name = vaultNameInput.ifBlank { "Mi Bóveda" }
+                                    val name = vaultNameInput.ifBlank { defaultVaultName }
                                     viewModel.setupVault(
                                         name = name,
                                         password = password,
@@ -710,7 +719,7 @@ fun LockScreen(
                             )
                         ) {
                             Text(
-                                text = "Crear Bóveda Cifrada",
+                                text = stringResource(R.string.lock_create_vault_btn),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp
@@ -734,7 +743,7 @@ fun LockScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "Cifrado Militar AES-256-GCM y PBKDF2 (100k iteraciones)",
+                text = stringResource(R.string.lock_footer_crypto),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondaryMuted
             )

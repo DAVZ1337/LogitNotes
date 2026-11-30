@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LogitNotes</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_create">Erstellen</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_rename">Umbenennen</string>
+    <string name="action_clear">Leeren</string>
+    <string name="action_lock">Sperren</string>
+
+    <!-- ViewModel & Repository -->
+    <string name="error_master_password_length">Das Master-Passwort muss mindestens 4 Zeichen lang sein</string>
+    <string name="default_vault_name">Mein Tresor</string>
+    <string name="error_init_vault">Fehler beim Initialisieren des Tresors</string>
+    <string name="status_folder_configured">Ordner konfiguriert: %1$s</string>
+    <string name="error_wrong_password">Falsches Master-Passwort</string>
+    <string name="error_biometric_auth">Biometrischer Authentifizierungsfehler</string>
+    <string name="default_new_folder">Neuer Ordner</string>
+    <string name="status_folder_renamed">Ordner umbenannt in %1$s</string>
+    <string name="status_folder_deleted">Ordner gelöscht (Notizen nach Allgemein verschoben)</string>
+    <string name="folder_general">Allgemein</string>
+    <string name="folder_imported">Importiert</string>
+    <string name="default_untitled_note">Unbenannte Notiz</string>
+    <string name="status_folder_updated">Ordner aktualisiert: %1$s</string>
+    <string name="status_notes_synced">Notizen im .md-Format synchronisiert</string>
+    <string name="status_note_deleted">Notiz gelöscht</string>
+    <string name="default_note_with_attachment">Notiz mit Anhang</string>
+    <string name="default_note_title">Notiz</string>
+    <string name="share_export_markdown">Markdown-Notiz exportieren</string>
+    <string name="status_generating_zip">ZIP-Archiv des Tresors wird erstellt...</string>
+    <string name="status_vault_exported">Tresor erfolgreich exportiert</string>
+    <string name="share_export_vault_zip">LogitNotes-Tresor exportieren (.zip)</string>
+    <string name="status_export_error">Exportfehler: %1$s</string>
+    <string name="status_note_imported">Notiz erfolgreich importiert</string>
+    <string name="status_import_error">Fehler beim Importieren: %1$s</string>
+    <string name="status_share_error">Fehler beim Teilen: %1$s</string>
+
+    <!-- BiometricHelper -->
+    <string name="biometric_unlock_title">Tresor entsperren</string>
+    <string name="biometric_unlock_subtitle">Verwenden Sie Fingerabdruck, Gesicht oder PIN zum Entschlüsseln</string>
+    <string name="biometric_negative_btn">Passwort verwenden</string>
+    <string name="biometric_auth_failed">Authentifizierung nicht erkannt.</string>
+    <string name="biometric_unavailable">Biometrie auf diesem Gerät nicht verfügbar: %1$s</string>
+
+    <!-- LockScreen -->
+    <string name="lock_biometric_prompt_title">LogitNotes entsperren</string>
+    <string name="lock_biometric_prompt_subtitle">Fingerabdruck oder Gesichtserkennung verwenden</string>
+    <string name="lock_create_new_vault">Neuen Tresor erstellen</string>
+    <string name="lock_subtitle_unlock">100% lokaler verschlüsselter Tresor. Entsperren mit Fingerabdruck, Gesicht oder Passwort.</string>
+    <string name="lock_subtitle_setup">Name, lokalen Speicher und persönliches Passwort einrichten (keine Standardpasswörter).</string>
+    <string name="lock_unlock_biometric_btn">Mit Fingerabdruck / Gesicht entsperren</string>
+    <string name="lock_or_password">"  oder mit Passwort  "</string>
+    <string name="lock_master_password_label">Master-Passwort</string>
+    <string name="lock_show_password_cd">Passwort anzeigen</string>
+    <string name="lock_open_vault_btn">Tresor öffnen</string>
+    <string name="lock_vault_name_label">Tresorname</string>
+    <string name="lock_vault_name_placeholder">z. B. Alex, Mein geheimer Tresor...</string>
+    <string name="lock_notes_folder_label">Ordner zum Speichern der Notizen (.md):</string>
+    <string name="lock_pick_explorer_title">Mit Datei-Explorer wählen</string>
+    <string name="lock_selected_folder_prefix">✓ Ordner: %1$s</string>
+    <string name="lock_pick_explorer_desc">Dateimanager öffnen, um einen Ordner auszuwählen</string>
+    <string name="lock_change_picked_folder">Gewählten Ordner ändern</string>
+    <string name="lock_open_explorer_btn">Datei-Explorer öffnen</string>
+    <string name="lock_documents_title">Standard-Dokumentenordner</string>
+    <string name="lock_documents_desc">Speichert direkt in Documents/LogitNotes</string>
+    <string name="lock_sandbox_title">Geschützter interner Speicher</string>
+    <string name="lock_sandbox_desc">In der App isoliert für maximale Privatsphäre</string>
+    <string name="lock_master_password_min">Master-Passwort (Min. 4 Zeichen)</string>
+    <string name="lock_confirm_password_label">Master-Passwort bestätigen</string>
+    <string name="lock_password_too_short">⚠️ Min. 4 Zeichen</string>
+    <string name="lock_password_valid_length">✓ Gültige Länge</string>
+    <string name="lock_passwords_match">✓ Passwörter stimmen überein</string>
+    <string name="lock_passwords_mismatch">✕ Stimmen nicht überein</string>
+    <string name="lock_password_tip">💡 Wählen Sie Ihr eigenes persönliches Passwort. Keine Standardschlüssel.</string>
+    <string name="lock_biometric_switch_title">Fingerabdruck oder Gesichtserkennung</string>
+    <string name="lock_biometric_switch_desc">Schnelles und sicheres biometrisches Entsperren</string>
+    <string name="lock_create_vault_btn">Verschlüsselten Tresor erstellen</string>
+    <string name="lock_footer_crypto">Militärische AES-256-GCM &amp; PBKDF2-Verschlüsselung (100k Iterationen)</string>
+    <string name="chosen_folder_fallback">Ausgewählter Ordner</string>
+
+    <!-- VaultListScreen -->
+    <string name="cd_new_note">Neue Notiz</string>
+    <string name="cd_search_notes">Notizen suchen</string>
+    <string name="cd_switch_to_light">Zum hellen Modus wechseln</string>
+    <string name="cd_switch_to_dark">Zum dunklen Modus wechseln</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="search_vault_placeholder">Im gesamten Tresor suchen...</string>
+    <string name="cd_close_search">Suche schließen</string>
+    <string name="search_results_count">Ergebnisse (%1$d)</string>
+    <string name="action_close_search">Suche schließen</string>
+    <string name="search_no_results">Keine Notizen gefunden für \"%1$s\"</string>
+    <string name="all_notes_count">Alle Notizen (%1$d)</string>
+    <string name="cd_back_to_vault">Zurück zum Tresor</string>
+    <string name="vault_spaced_header">T R E S O R</string>
+    <string name="cd_rename_folder">Ordner umbenennen</string>
+    <string name="search_in_folder_placeholder">Notizen in %1$s suchen...</string>
+    <string name="empty_folder_title">Keine Notizen in %1$s</string>
+    <string name="empty_folder_subtitle">Tippen Sie auf +, um Ihre erste Notiz zu schreiben</string>
+    <string name="dialog_new_folder_title">Neuer Ordner</string>
+    <string name="dialog_new_folder_placeholder">Ordnername (z. B. Arbeit, Projekte)</string>
+    <string name="dialog_rename_folder_title">Ordner umbenennen</string>
+    <string name="dialog_rename_folder_message">Neuen Namen für Ordner \"%1$s\" eingeben:</string>
+    <string name="dialog_folder_name_placeholder">Ordnername</string>
+    <string name="dialog_delete_note_title">Notiz löschen</string>
+    <string name="dialog_delete_note_message">Notiz \"%1$s\" dauerhaft löschen? Sie wird aus dem Ordner \"%2$s\" und von den Gerätedateien entfernt.</string>
+    <string name="dialog_vault_name_title">Tresorname</string>
+    <string name="dialog_vault_name_placeholder">Ihr Name oder Tresorname</string>
+    <string name="folder_notes_count">%1$d Notizen</string>
+    <string name="add_folder_card">+ Ordner</string>
+    <string name="cd_unpin">Lösen</string>
+    <string name="cd_pin">Anheften</string>
+    <string name="cd_delete_note">Notiz löschen</string>
+
+    <!-- NoteDetailScreen -->
+    <string name="note_saving">Speichern...</string>
+    <string name="note_saved">Gespeichert</string>
+    <string name="cd_back_to_vault_detail">Zurück zum Tresor</string>
+    <string name="cd_edit_mode">Bearbeitungsmodus</string>
+    <string name="cd_preview_mode">Vorschaumodus</string>
+    <string name="cd_export_markdown">Markdown exportieren (.md)</string>
+    <string name="cd_pin_note">Notiz anheften</string>
+    <string name="cd_attach_photo">Foto anhängen</string>
+    <string name="cd_attach_file">Datei anhängen</string>
+    <string name="cd_remove_tag">Tag entfernen</string>
+    <string name="note_add_tag">Tag</string>
+    <string name="note_title_placeholder">Notiztitel...</string>
+    <string name="note_content_placeholder">In Markdown schreiben...\n\n# Überschrift\n- [ ] Aufgabe\n> Zitat\n**Fetter Text**</string>
+    <string name="dialog_add_tag_title">Tag hinzufügen</string>
+    <string name="dialog_add_tag_placeholder">z. B. Finanzen, Ideen, Notizen</string>
+    <string name="dialog_move_folder_title">In Ordner verschieben</string>
+    <string name="dialog_delete_confirm_title">Notiz löschen?</string>
+    <string name="dialog_delete_confirm_message">Diese verschlüsselte Notiz und ihre Anhänge werden unwiderruflich aus Ihrem Tresor gelöscht.</string>
+    <string name="toolbar_bold">Fett</string>
+    <string name="toolbar_italic">Kursiv</string>
+    <string name="toolbar_heading">Überschrift (H1/H2/H3)</string>
+    <string name="toolbar_checklist">Checkliste</string>
+    <string name="toolbar_bullet_list">Aufzählung</string>
+    <string name="toolbar_numbered_list">Nummerierte Liste</string>
+    <string name="toolbar_quote">Zitat</string>
+    <string name="toolbar_code">Code</string>
+    <string name="toolbar_divider">Trennlinie</string>
+    <string name="attachments_encrypted_count">Verschlüsselte Anhänge (%1$d)</string>
+    <string name="attachment_encrypted_info">AES-256 verschlüsselt • %1$d KB</string>
+    <string name="cd_delete_attachment">Anhang löschen</string>
+    <string name="attachment_default_prefix">anhang_%1$d</string>
+
+    <!-- MarkdownViewer -->
+    <string name="markdown_empty_hint">Leere Notiz. Tippen Sie auf den Bearbeitungsmodus, um zu schreiben.</string>
+    <string name="cd_completed">Erledigt</string>
+    <string name="cd_pending">Ausstehend</string>
+
+    <!-- SettingsScreen -->
+    <string name="settings_title">Tresor-Einstellungen</string>
+    <string name="settings_dark_mode_title">Dunkelmodus</string>
+    <string name="settings_dark_mode_on">Warmes dunkles Design aktiv</string>
+    <string name="settings_dark_mode_off">Warmes Elfenbein-Design aktiv</string>
+    <string name="settings_language_title">Sprache</string>
+    <string name="settings_language_system">Automatisch (System)</string>
+    <string name="settings_language_dialog_title">Sprache wählen</string>
+    <string name="settings_local_storage_title">100% Lokaler Speicher</string>
+    <string name="settings_local_storage_desc">Ihre Notizen werden ausschließlich lokal mit AES-256-GCM-Verschlüsselung gespeichert. Keine Server, keine Telemetrie, keine externen Abhängigkeiten.</string>
+    <string name="settings_crypto_title">Militärische AES-256-GCM-Verschlüsselung</string>
+    <string name="settings_crypto_desc">Schlüssel abgeleitet mit PBKDF2 (100.000 Iterationen)</string>
+    <string name="settings_folder_title">Notizordner (.md)</string>
+    <string name="settings_folder_desc">Jede Notiz wird automatisch als Standard-.md-Datei in diesem Ordner gespeichert, organisiert in Unterordnern:</string>
+    <string name="settings_active_path">Aktiver Pfad:</string>
+    <string name="settings_change_folder">Ordner ändern</string>
+    <string name="settings_sync_md">.md synchronisieren</string>
+    <string name="settings_security_title">Sicherheit &amp; Sperre</string>
+    <string name="settings_biometric_title">Biometrisches Entsperren</string>
+    <string name="settings_biometric_desc">Mit Fingerabdruck oder Gesichtserkennung öffnen</string>
+    <string name="settings_lock_now">Tresor sofort sperren</string>
+    <string name="settings_backup_title">Backup &amp; Markdown</string>
+    <string name="settings_backup_desc">Exportieren Sie Ihre Notizen als Standard-.md-Dateien in Ordnern mit Anhängen, 100% portabel.</string>
+    <string name="settings_export_zip">Gesamten Tresor exportieren (.zip)</string>
+    <string name="settings_import_md">Markdown-Notiz importieren (.md)</string>
+    <string name="settings_tech_details_title">Technische Details</string>
+    <string name="spec_app">App</string>
+    <string name="spec_encryption">Verschlüsselung</string>
+    <string name="spec_encryption_value">Authentifiziertes AES-256-GCM</string>
+    <string name="spec_storage">Speicher</string>
+    <string name="spec_storage_value">100% Lokal auf dem Gerät</string>
+    <string name="spec_notes_count">Gespeicherte Notizen</string>
+    <string name="spec_folders_count">Erstellte Ordner</string>
+    <string name="spec_attachments_count">Anhänge</string>
+    <string name="spec_disk_size">Speicherplatz</string>
+    <string name="spec_save_location">Speicherort</string>
+    <string name="dialog_select_folder_title">Notizordner wählen</string>
+    <string name="dialog_select_folder_desc">Wählen Sie, wie .md-Dateien gespeichert werden sollen:</string>
+    <string name="storage_documents_option">Dokumentenordner (Documents/LogitNotes)</string>
+    <string name="storage_downloads_option">Download-Ordner (Download/LogitNotes)</string>
+    <string name="storage_sandbox_option">Geschützter interner Speicher</string>
+
+    <!-- VaultFileManager -->
+    <string name="storage_desc_saf">Explorer-Ordner (%1$s)</string>
+    <string name="storage_desc_documents">Dokumentenordner (%1$s)</string>
+    <string name="storage_desc_downloads">Download-Ordner (%1$s)</string>
+    <string name="storage_desc_custom">Benutzerdefinierter Pfad (%1$s)</string>
+    <string name="storage_desc_sandbox">Geschützter interner Speicher (%1$s)</string>
+    <string name="storage_saf_fallback">Datei-Explorer-Ordner</string>
+    <string name="storage_saf_explorer">Datei-Explorer (%1$s)</string>
+</resources>

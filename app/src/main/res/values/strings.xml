@@ -1,3 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LogitNotes</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_create">Create</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_add">Add</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_lock">Lock</string>
+
+    <!-- ViewModel & Repository -->
+    <string name="error_master_password_length">Master password must be at least 4 characters</string>
+    <string name="default_vault_name">My Vault</string>
+    <string name="error_init_vault">Error initializing vault</string>
+    <string name="status_folder_configured">Folder configured: %1$s</string>
+    <string name="error_wrong_password">Incorrect master password</string>
+    <string name="error_biometric_auth">Biometric authentication error</string>
+    <string name="default_new_folder">New Folder</string>
+    <string name="status_folder_renamed">Folder renamed to %1$s</string>
+    <string name="status_folder_deleted">Folder deleted (notes moved to General)</string>
+    <string name="folder_general">General</string>
+    <string name="folder_imported">Imported</string>
+    <string name="default_untitled_note">Untitled note</string>
+    <string name="status_folder_updated">Folder updated: %1$s</string>
+    <string name="status_notes_synced">Notes synced to .md format</string>
+    <string name="status_note_deleted">Note deleted</string>
+    <string name="default_note_with_attachment">Note with attachment</string>
+    <string name="default_note_title">Note</string>
+    <string name="share_export_markdown">Export Markdown Note</string>
+    <string name="status_generating_zip">Generating vault ZIP archive...</string>
+    <string name="status_vault_exported">Vault exported successfully</string>
+    <string name="share_export_vault_zip">Export LogitNotes Vault (.zip)</string>
+    <string name="status_export_error">Export error: %1$s</string>
+    <string name="status_note_imported">Note imported successfully</string>
+    <string name="status_import_error">Error importing note: %1$s</string>
+    <string name="status_share_error">Error sharing file: %1$s</string>
+
+    <!-- BiometricHelper -->
+    <string name="biometric_unlock_title">Unlock Vault</string>
+    <string name="biometric_unlock_subtitle">Use your fingerprint, face, or credentials to decrypt your notes</string>
+    <string name="biometric_negative_btn">Use Password</string>
+    <string name="biometric_auth_failed">Authentication not recognized.</string>
+    <string name="biometric_unavailable">Biometrics unavailable on this device: %1$s</string>
+
+    <!-- LockScreen -->
+    <string name="lock_biometric_prompt_title">Unlock LogitNotes</string>
+    <string name="lock_biometric_prompt_subtitle">Use your fingerprint or face recognition</string>
+    <string name="lock_create_new_vault">Create New Vault</string>
+    <string name="lock_subtitle_unlock">100% local encrypted vault. Unlock with fingerprint, face, or password.</string>
+    <string name="lock_subtitle_setup">Set up the name, local storage, and your personal password (no default passwords).</string>
+    <string name="lock_unlock_biometric_btn">Unlock with Fingerprint / Face</string>
+    <string name="lock_or_password">"  or with password  "</string>
+    <string name="lock_master_password_label">Master Password</string>
+    <string name="lock_show_password_cd">Show password</string>
+    <string name="lock_open_vault_btn">Open Vault</string>
+    <string name="lock_vault_name_label">Vault Name</string>
+    <string name="lock_vault_name_placeholder">E.g. Alex, My Secret Vault...</string>
+    <string name="lock_notes_folder_label">Folder where notes (.md) will be saved:</string>
+    <string name="lock_pick_explorer_title">Choose with File Explorer</string>
+    <string name="lock_selected_folder_prefix">✓ Folder: %1$s</string>
+    <string name="lock_pick_explorer_desc">Open the file manager to choose any folder</string>
+    <string name="lock_change_picked_folder">Change Selected Folder</string>
+    <string name="lock_open_explorer_btn">Open File Explorer</string>
+    <string name="lock_documents_title">Default Documents Folder</string>
+    <string name="lock_documents_desc">Saves directly to Documents/LogitNotes</string>
+    <string name="lock_sandbox_title">Protected Internal Storage</string>
+    <string name="lock_sandbox_desc">Isolated inside the app for maximum privacy</string>
+    <string name="lock_master_password_min">Master Password (Min. 4 characters)</string>
+    <string name="lock_confirm_password_label">Confirm Master Password</string>
+    <string name="lock_password_too_short">⚠️ Min. 4 characters</string>
+    <string name="lock_password_valid_length">✓ Valid length</string>
+    <string name="lock_passwords_match">✓ Passwords match</string>
+    <string name="lock_passwords_mismatch">✕ Do not match</string>
+    <string name="lock_password_tip">💡 Choose your own personal password. No default keys.</string>
+    <string name="lock_biometric_switch_title">Fingerprint or Face Recognition</string>
+    <string name="lock_biometric_switch_desc">Fast and secure biometric unlock</string>
+    <string name="lock_create_vault_btn">Create Encrypted Vault</string>
+    <string name="lock_footer_crypto">Military-grade AES-256-GCM &amp; PBKDF2 (100k iterations)</string>
+    <string name="chosen_folder_fallback">Selected folder</string>
+
+    <!-- VaultListScreen -->
+    <string name="cd_new_note">New Note</string>
+    <string name="cd_search_notes">Search notes</string>
+    <string name="cd_switch_to_light">Switch to light mode</string>
+    <string name="cd_switch_to_dark">Switch to dark mode</string>
+    <string name="cd_settings">Settings</string>
+    <string name="search_vault_placeholder">Search across the entire vault...</string>
+    <string name="cd_close_search">Close search</string>
+    <string name="search_results_count">Results (%1$d)</string>
+    <string name="action_close_search">Close search</string>
+    <string name="search_no_results">No notes found for \"%1$s\"</string>
+    <string name="all_notes_count">All notes (%1$d)</string>
+    <string name="cd_back_to_vault">Back to Vault</string>
+    <string name="vault_spaced_header">V A U L T</string>
+    <string name="cd_rename_folder">Rename folder</string>
+    <string name="search_in_folder_placeholder">Search notes in %1$s...</string>
+    <string name="empty_folder_title">No notes in %1$s</string>
+    <string name="empty_folder_subtitle">Tap the + button to write your first note</string>
+    <string name="dialog_new_folder_title">New Folder</string>
+    <string name="dialog_new_folder_placeholder">Folder name (e.g. work, projects)</string>
+    <string name="dialog_rename_folder_title">Rename Folder</string>
+    <string name="dialog_rename_folder_message">Enter the new name for folder \"%1$s\":</string>
+    <string name="dialog_folder_name_placeholder">Folder name</string>
+    <string name="dialog_delete_note_title">Delete note</string>
+    <string name="dialog_delete_note_message">Permanently delete the note \"%1$s\"? It will be removed from folder \"%2$s\" and from device files.</string>
+    <string name="dialog_vault_name_title">Vault Name</string>
+    <string name="dialog_vault_name_placeholder">Your name or vault name</string>
+    <string name="folder_notes_count">%1$d notes</string>
+    <string name="add_folder_card">+ Folder</string>
+    <string name="cd_unpin">Unpin</string>
+    <string name="cd_pin">Pin</string>
+    <string name="cd_delete_note">Delete note</string>
+
+    <!-- NoteDetailScreen -->
+    <string name="note_saving">Saving...</string>
+    <string name="note_saved">Saved</string>
+    <string name="cd_back_to_vault_detail">Back to vault</string>
+    <string name="cd_edit_mode">Edit Mode</string>
+    <string name="cd_preview_mode">Preview Mode</string>
+    <string name="cd_export_markdown">Export Markdown (.md)</string>
+    <string name="cd_pin_note">Pin note</string>
+    <string name="cd_attach_photo">Attach Photo</string>
+    <string name="cd_attach_file">Attach File</string>
+    <string name="cd_remove_tag">Remove tag</string>
+    <string name="note_add_tag">Tag</string>
+    <string name="note_title_placeholder">Note title...</string>
+    <string name="note_content_placeholder">Start writing in Markdown...\n\n# Heading\n- [ ] To-do task\n> Inspiring quote\n**Bold text**</string>
+    <string name="dialog_add_tag_title">Add Tag</string>
+    <string name="dialog_add_tag_placeholder">e.g. finance, ideas, notes</string>
+    <string name="dialog_move_folder_title">Move to Folder</string>
+    <string name="dialog_delete_confirm_title">Delete note?</string>
+    <string name="dialog_delete_confirm_message">This encrypted note and its attachments will be permanently deleted from your vault.</string>
+    <string name="toolbar_bold">Bold</string>
+    <string name="toolbar_italic">Italic</string>
+    <string name="toolbar_heading">Heading (H1/H2/H3)</string>
+    <string name="toolbar_checklist">Checklist</string>
+    <string name="toolbar_bullet_list">Bullet list</string>
+    <string name="toolbar_numbered_list">Numbered list</string>
+    <string name="toolbar_quote">Quote</string>
+    <string name="toolbar_code">Code</string>
+    <string name="toolbar_divider">Divider</string>
+    <string name="attachments_encrypted_count">Encrypted Attachments (%1$d)</string>
+    <string name="attachment_encrypted_info">AES-256 Encrypted • %1$d KB</string>
+    <string name="cd_delete_attachment">Delete attachment</string>
+    <string name="attachment_default_prefix">attachment_%1$d</string>
+
+    <!-- MarkdownViewer -->
+    <string name="markdown_empty_hint">Empty note. Tap edit mode to start writing.</string>
+    <string name="cd_completed">Completed</string>
+    <string name="cd_pending">Pending</string>
+
+    <!-- SettingsScreen -->
+    <string name="settings_title">Vault Settings</string>
+    <string name="settings_dark_mode_title">Dark Mode</string>
+    <string name="settings_dark_mode_on">Warm dark theme active</string>
+    <string name="settings_dark_mode_off">Warm ivory theme active</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">Automatic (System)</string>
+    <string name="settings_language_dialog_title">Select Language</string>
+    <string name="settings_local_storage_title">100% Local Storage</string>
+    <string name="settings_local_storage_desc">Your notes are stored exclusively on your device\'s internal storage with AES-256-GCM encryption. No servers, no telemetry, and no external dependencies.</string>
+    <string name="settings_crypto_title">Military-Grade AES-256-GCM</string>
+    <string name="settings_crypto_desc">Key derived via PBKDF2 (100,000 iterations)</string>
+    <string name="settings_folder_title">Notes Folder (.md)</string>
+    <string name="settings_folder_desc">Each note is automatically saved as a standard .md file inside this folder, organized into subfolders:</string>
+    <string name="settings_active_path">Active path:</string>
+    <string name="settings_change_folder">Change Folder</string>
+    <string name="settings_sync_md">Sync .md</string>
+    <string name="settings_security_title">Security &amp; Lock</string>
+    <string name="settings_biometric_title">Biometric Unlock</string>
+    <string name="settings_biometric_desc">Open with fingerprint or face recognition</string>
+    <string name="settings_lock_now">Lock Vault Immediately</string>
+    <string name="settings_backup_title">Backup &amp; Markdown</string>
+    <string name="settings_backup_desc">Export your notes as standard .md files organized in folders with attachments, 100% interoperable and portable.</string>
+    <string name="settings_export_zip">Export Full Vault (.zip)</string>
+    <string name="settings_import_md">Import Markdown Note (.md)</string>
+    <string name="settings_tech_details_title">Technical Details</string>
+    <string name="spec_app">App</string>
+    <string name="spec_encryption">Encryption</string>
+    <string name="spec_encryption_value">Authenticated AES-256-GCM</string>
+    <string name="spec_storage">Storage</string>
+    <string name="spec_storage_value">100% Local on Device</string>
+    <string name="spec_notes_count">Stored notes</string>
+    <string name="spec_folders_count">Created folders</string>
+    <string name="spec_attachments_count">Attachments</string>
+    <string name="spec_disk_size">Disk size</string>
+    <string name="spec_save_location">Save location</string>
+    <string name="dialog_select_folder_title">Select Notes Folder</string>
+    <string name="dialog_select_folder_desc">Choose how you want to save .md files:</string>
+    <string name="storage_documents_option">Documents Folder (Documents/LogitNotes)</string>
+    <string name="storage_downloads_option">Downloads Folder (Download/LogitNotes)</string>
+    <string name="storage_sandbox_option">Protected Internal Storage</string>
+
+    <!-- VaultFileManager -->
+    <string name="storage_desc_saf">Explorer Folder (%1$s)</string>
+    <string name="storage_desc_documents">Documents Folder (%1$s)</string>
+    <string name="storage_desc_downloads">Downloads Folder (%1$s)</string>
+    <string name="storage_desc_custom">Custom Path (%1$s)</string>
+    <string name="storage_desc_sandbox">Protected Internal Storage (%1$s)</string>
+    <string name="storage_saf_fallback">File Explorer Folder</string>
+    <string name="storage_saf_explorer">File Explorer (%1$s)</string>
 </resources>

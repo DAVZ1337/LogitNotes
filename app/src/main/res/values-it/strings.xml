@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LogitNotes</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Annulla</string>
+    <string name="action_save">Salva</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_create">Crea</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_back">Indietro</string>
+    <string name="action_add">Aggiungi</string>
+    <string name="action_rename">Rinomina</string>
+    <string name="action_clear">Cancella</string>
+    <string name="action_lock">Blocca</string>
+
+    <!-- ViewModel & Repository -->
+    <string name="error_master_password_length">La password principale deve avere almeno 4 caratteri</string>
+    <string name="default_vault_name">Il Mio Vault</string>
+    <string name="error_init_vault">Errore durante l\'inizializzazione del vault</string>
+    <string name="status_folder_configured">Cartella configurata: %1$s</string>
+    <string name="error_wrong_password">Password principale errata</string>
+    <string name="error_biometric_auth">Errore di autenticazione biometrica</string>
+    <string name="default_new_folder">Nuova Cartella</string>
+    <string name="status_folder_renamed">Cartella rinominata in %1$s</string>
+    <string name="status_folder_deleted">Cartella eliminata (note spostate in Generale)</string>
+    <string name="folder_general">Generale</string>
+    <string name="folder_imported">Importate</string>
+    <string name="default_untitled_note">Nota senza titolo</string>
+    <string name="status_folder_updated">Cartella aggiornata: %1$s</string>
+    <string name="status_notes_synced">Note sincronizzate in formato .md</string>
+    <string name="status_note_deleted">Nota eliminata</string>
+    <string name="default_note_with_attachment">Nota con allegato</string>
+    <string name="default_note_title">Nota</string>
+    <string name="share_export_markdown">Esporta Nota Markdown</string>
+    <string name="status_generating_zip">Generazione archivio ZIP del vault...</string>
+    <string name="status_vault_exported">Vault esportato con successo</string>
+    <string name="share_export_vault_zip">Esporta Vault LogitNotes (.zip)</string>
+    <string name="status_export_error">Errore di esportazione: %1$s</string>
+    <string name="status_note_imported">Nota importata con successo</string>
+    <string name="status_import_error">Errore durante l\'importazione: %1$s</string>
+    <string name="status_share_error">Errore durante la condivisione: %1$s</string>
+
+    <!-- BiometricHelper -->
+    <string name="biometric_unlock_title">Sblocca Vault</string>
+    <string name="biometric_unlock_subtitle">Usa impronta, viso o credenziali per decifrare le note</string>
+    <string name="biometric_negative_btn">Usa Password</string>
+    <string name="biometric_auth_failed">Autenticazione non riconosciuta.</string>
+    <string name="biometric_unavailable">Biometria non disponibile su questo dispositivo: %1$s</string>
+
+    <!-- LockScreen -->
+    <string name="lock_biometric_prompt_title">Sblocca LogitNotes</string>
+    <string name="lock_biometric_prompt_subtitle">Usa la tua impronta digitale o il riconoscimento facciale</string>
+    <string name="lock_create_new_vault">Crea Nuovo Vault</string>
+    <string name="lock_subtitle_unlock">Vault cifrato 100% locale. Sblocca con impronta, viso o password.</string>
+    <string name="lock_subtitle_setup">Configura nome, archiviazione locale e la tua password personale (nessuna password predefinita).</string>
+    <string name="lock_unlock_biometric_btn">Sblocca con Impronta / Viso</string>
+    <string name="lock_or_password">"  oppure con password  "</string>
+    <string name="lock_master_password_label">Password Principale</string>
+    <string name="lock_show_password_cd">Mostra password</string>
+    <string name="lock_open_vault_btn">Apri Vault</string>
+    <string name="lock_vault_name_label">Nome del Vault</string>
+    <string name="lock_vault_name_placeholder">Es. Alex, Il Mio Vault Segreto...</string>
+    <string name="lock_notes_folder_label">Cartella in cui verranno salvate le note (.md):</string>
+    <string name="lock_pick_explorer_title">Scegli con Esplora File</string>
+    <string name="lock_selected_folder_prefix">✓ Cartella: %1$s</string>
+    <string name="lock_pick_explorer_desc">Apri il file manager per scegliere qualsiasi cartella</string>
+    <string name="lock_change_picked_folder">Cambia Cartella Scelta</string>
+    <string name="lock_open_explorer_btn">Apri Esplora File</string>
+    <string name="lock_documents_title">Cartella Documenti Predefinita</string>
+    <string name="lock_documents_desc">Salva direttamente in Documents/LogitNotes</string>
+    <string name="lock_sandbox_title">Archiviazione Interna Protetta</string>
+    <string name="lock_sandbox_desc">Isolata all\'interno dell\'app per la massima privacy</string>
+    <string name="lock_master_password_min">Password Principale (Min. 4 caratteri)</string>
+    <string name="lock_confirm_password_label">Conferma Password Principale</string>
+    <string name="lock_password_too_short">⚠️ Min. 4 caratteri</string>
+    <string name="lock_password_valid_length">✓ Lunghezza valida</string>
+    <string name="lock_passwords_match">✓ Le password corrispondono</string>
+    <string name="lock_passwords_mismatch">✕ Non corrispondono</string>
+    <string name="lock_password_tip">💡 Scegli la tua password personale. Nessuna chiave predefinita.</string>
+    <string name="lock_biometric_switch_title">Impronta Digitale o Riconoscimento Facciale</string>
+    <string name="lock_biometric_switch_desc">Sblocco biometrico rapido e sicuro</string>
+    <string name="lock_create_vault_btn">Crea Vault Cifrato</string>
+    <string name="lock_footer_crypto">Crittografia Militare AES-256-GCM e PBKDF2 (100k iterazioni)</string>
+    <string name="chosen_folder_fallback">Cartella scelta</string>
+
+    <!-- VaultListScreen -->
+    <string name="cd_new_note">Nuova Nota</string>
+    <string name="cd_search_notes">Cerca note</string>
+    <string name="cd_switch_to_light">Passa alla modalità chiara</string>
+    <string name="cd_switch_to_dark">Passa alla modalità scura</string>
+    <string name="cd_settings">Impostazioni</string>
+    <string name="search_vault_placeholder">Cerca in tutto il vault...</string>
+    <string name="cd_close_search">Chiudi ricerca</string>
+    <string name="search_results_count">Risultati (%1$d)</string>
+    <string name="action_close_search">Chiudi ricerca</string>
+    <string name="search_no_results">Nessuna nota trovata per \"%1$s\"</string>
+    <string name="all_notes_count">Tutte le note (%1$d)</string>
+    <string name="cd_back_to_vault">Torna al Vault</string>
+    <string name="vault_spaced_header">V A U L T</string>
+    <string name="cd_rename_folder">Rinomina cartella</string>
+    <string name="search_in_folder_placeholder">Cerca note in %1$s...</string>
+    <string name="empty_folder_title">Nessuna nota in %1$s</string>
+    <string name="empty_folder_subtitle">Tocca il pulsante + per scrivere la tua prima nota</string>
+    <string name="dialog_new_folder_title">Nuova Cartella</string>
+    <string name="dialog_new_folder_placeholder">Nome cartella (es. lavoro, progetti)</string>
+    <string name="dialog_rename_folder_title">Rinomina Cartella</string>
+    <string name="dialog_rename_folder_message">Inserisci il nuovo nome per la cartella \"%1$s\":</string>
+    <string name="dialog_folder_name_placeholder">Nome della cartella</string>
+    <string name="dialog_delete_note_title">Elimina nota</string>
+    <string name="dialog_delete_note_message">Eliminare definitivamente la nota \"%1$s\"? Verrà rimossa dalla cartella \"%2$s\" e dai file del dispositivo.</string>
+    <string name="dialog_vault_name_title">Nome del Vault</string>
+    <string name="dialog_vault_name_placeholder">Il tuo nome o nome del vault</string>
+    <string name="folder_notes_count">%1$d note</string>
+    <string name="add_folder_card">+ Cartella</string>
+    <string name="cd_unpin">Rimuovi pin</string>
+    <string name="cd_pin">Fissa</string>
+    <string name="cd_delete_note">Elimina nota</string>
+
+    <!-- NoteDetailScreen -->
+    <string name="note_saving">Salvataggio...</string>
+    <string name="note_saved">Salvato</string>
+    <string name="cd_back_to_vault_detail">Torna al vault</string>
+    <string name="cd_edit_mode">Modalità Modifica</string>
+    <string name="cd_preview_mode">Modalità Anteprima</string>
+    <string name="cd_export_markdown">Esporta Markdown (.md)</string>
+    <string name="cd_pin_note">Fissa nota</string>
+    <string name="cd_attach_photo">Allega Foto</string>
+    <string name="cd_attach_file">Allega File</string>
+    <string name="cd_remove_tag">Rimuovi tag</string>
+    <string name="note_add_tag">Etichetta</string>
+    <string name="note_title_placeholder">Titolo della nota...</string>
+    <string name="note_content_placeholder">Inizia a scrivere in Markdown...\n\n# Intestazione\n- [ ] Attività\n> Citazione\n**Testo in grassetto**</string>
+    <string name="dialog_add_tag_title">Aggiungi Etichetta</string>
+    <string name="dialog_add_tag_placeholder">es. finanze, idee, note</string>
+    <string name="dialog_move_folder_title">Sposta nella Cartella</string>
+    <string name="dialog_delete_confirm_title">Eliminare la nota?</string>
+    <string name="dialog_delete_confirm_message">Questa nota cifrata e i suoi allegati verranno eliminati irreversibilmente dal tuo vault.</string>
+    <string name="toolbar_bold">Grassetto</string>
+    <string name="toolbar_italic">Corsivo</string>
+    <string name="toolbar_heading">Intestazione (H1/H2/H3)</string>
+    <string name="toolbar_checklist">Lista di controllo</string>
+    <string name="toolbar_bullet_list">Elenco puntato</string>
+    <string name="toolbar_numbered_list">Elenco numerato</string>
+    <string name="toolbar_quote">Citazione</string>
+    <string name="toolbar_code">Codice</string>
+    <string name="toolbar_divider">Separatore</string>
+    <string name="attachments_encrypted_count">Allegati Cifrati (%1$d)</string>
+    <string name="attachment_encrypted_info">Cifrato AES-256 • %1$d KB</string>
+    <string name="cd_delete_attachment">Elimina allegato</string>
+    <string name="attachment_default_prefix">allegato_%1$d</string>
+
+    <!-- MarkdownViewer -->
+    <string name="markdown_empty_hint">Nota vuota. Tocca la modalità modifica per iniziare a scrivere.</string>
+    <string name="cd_completed">Completato</string>
+    <string name="cd_pending">In sospeso</string>
+
+    <!-- SettingsScreen -->
+    <string name="settings_title">Impostazioni del Vault</string>
+    <string name="settings_dark_mode_title">Modalità Scura</string>
+    <string name="settings_dark_mode_on">Tema scuro caldo attivo</string>
+    <string name="settings_dark_mode_off">Tema avorio caldo attivo</string>
+    <string name="settings_language_title">Lingua</string>
+    <string name="settings_language_system">Automatico (Sistema)</string>
+    <string name="settings_language_dialog_title">Seleziona Lingua</string>
+    <string name="settings_local_storage_title">Archiviazione 100% Locale</string>
+    <string name="settings_local_storage_desc">Le tue note sono archiviate esclusivamente sul dispositivo con crittografia AES-256-GCM. Nessun server, nessuna telemetria e nessuna dipendenza esterna.</string>
+    <string name="settings_crypto_title">Crittografia Militare AES-256-GCM</string>
+    <string name="settings_crypto_desc">Chiave derivata tramite PBKDF2 (100.000 iterazioni)</string>
+    <string name="settings_folder_title">Cartella Note (.md)</string>
+    <string name="settings_folder_desc">Ogni nota viene salvata automaticamente come file .md standard in questa cartella, organizzata in sottocartelle:</string>
+    <string name="settings_active_path">Percorso attivo:</string>
+    <string name="settings_change_folder">Cambia Cartella</string>
+    <string name="settings_sync_md">Sincronizza .md</string>
+    <string name="settings_security_title">Sicurezza e Blocco</string>
+    <string name="settings_biometric_title">Sblocco Biometrico</string>
+    <string name="settings_biometric_desc">Apri con impronta digitale o riconoscimento facciale</string>
+    <string name="settings_lock_now">Blocca Vault Immediatamente</string>
+    <string name="settings_backup_title">Backup e Markdown</string>
+    <string name="settings_backup_desc">Esporta le tue note come file .md standard organizzati in cartelle con allegati, 100% portatili.</string>
+    <string name="settings_export_zip">Esporta Vault Completo (.zip)</string>
+    <string name="settings_import_md">Importa Nota Markdown (.md)</string>
+    <string name="settings_tech_details_title">Dettagli Tecnici</string>
+    <string name="spec_app">App</string>
+    <string name="spec_encryption">Crittografia</string>
+    <string name="spec_encryption_value">AES-256-GCM Autenticato</string>
+    <string name="spec_storage">Archiviazione</string>
+    <string name="spec_storage_value">100% Locale sul Dispositivo</string>
+    <string name="spec_notes_count">Note salvate</string>
+    <string name="spec_folders_count">Cartelle create</string>
+    <string name="spec_attachments_count">Allegati</string>
+    <string name="spec_disk_size">Dimensione su disco</string>
+    <string name="spec_save_location">Posizione salvataggio</string>
+    <string name="dialog_select_folder_title">Seleziona Cartella Note</string>
+    <string name="dialog_select_folder_desc">Scegli come salvare i file .md:</string>
+    <string name="storage_documents_option">Cartella Documenti (Documents/LogitNotes)</string>
+    <string name="storage_downloads_option">Cartella Download (Download/LogitNotes)</string>
+    <string name="storage_sandbox_option">Archiviazione Interna Protetta</string>
+
+    <!-- VaultFileManager -->
+    <string name="storage_desc_saf">Cartella Esplora File (%1$s)</string>
+    <string name="storage_desc_documents">Cartella Documenti (%1$s)</string>
+    <string name="storage_desc_downloads">Cartella Download (%1$s)</string>
+    <string name="storage_desc_custom">Percorso Personalizzato (%1$s)</string>
+    <string name="storage_desc_sandbox">Archiviazione Interna Protetta (%1$s)</string>
+    <string name="storage_saf_fallback">Cartella in Esplora File</string>
+    <string name="storage_saf_explorer">Esplora File (%1$s)</string>
+</resources>

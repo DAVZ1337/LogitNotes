@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.VaultFileManager
 import com.example.data.VaultRepository
 import com.example.data.local.VaultDatabase
@@ -110,6 +111,20 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         appPrefs.edit().putBoolean("dark_mode_enabled", enabled).apply()
     }
 
+    // App Language State (default: "system" -> matches phone's language)
+    private val _appLanguage = MutableStateFlow(appPrefs.getString("app_language", AppLanguage.SYSTEM.code) ?: AppLanguage.SYSTEM.code)
+    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
+
+    fun setAppLanguage(languageCode: String) {
+        _appLanguage.value = languageCode
+        appPrefs.edit().putString("app_language", languageCode).apply()
+        refreshVaultStats()
+    }
+
+    private fun localizedContext(): Context {
+        return LocaleHelper.applyLocale(getApplication(), _appLanguage.value)
+    }
+
     // Explicit folders created by user
     private val _customFolders = MutableStateFlow(
         appPrefs.getString("custom_folders", "")?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() } ?: emptyList()
@@ -186,10 +201,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         treeUri: Uri? = null
     ) {
         if (password.length < 4) {
-            _unlockError.value = "La contraseña maestra debe tener al menos 4 caracteres"
+            _unlockError.value = localizedContext().getString(R.string.error_master_password_length)
             return
         }
-        val cleanName = name.trim().ifBlank { "Mi Bóveda" }
+        val cleanName = name.trim().ifBlank { localizedContext().getString(R.string.default_vault_name) }
         if (treeUri != null) {
             fileManager.setVaultTreeUri(treeUri)
         } else {
@@ -205,7 +220,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _unlockError.value = null
             refreshVaultStats()
         } else {
-            _unlockError.value = "Error al inicializar la bóveda"
+            _unlockError.value = localizedContext().getString(R.string.error_init_vault)
         }
     }
 
@@ -218,7 +233,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             repository.syncAllNotesToMarkdown()
             _isSaving.value = false
             refreshVaultStats()
-            _statusMessage.value = "Carpeta configurada: ${_vaultStoragePath.value}"
+            _statusMessage.value = localizedContext().getString(R.string.status_folder_configured, _vaultStoragePath.value)
         }
     }
 
@@ -229,7 +244,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _unlockError.value = null
             refreshVaultStats()
         } else {
-            _unlockError.value = "Contraseña maestra incorrecta"
+            _unlockError.value = localizedContext().getString(R.string.error_wrong_password)
         }
     }
 
@@ -240,7 +255,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _unlockError.value = null
             refreshVaultStats()
         } else {
-            _unlockError.value = "Error en autenticación biométrica"
+            _unlockError.value = localizedContext().getString(R.string.error_biometric_auth)
         }
     }
 
@@ -272,13 +287,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateVaultOwnerName(name: String) {
-        val clean = name.trim().ifBlank { "David" }
+        val clean = name.trim().ifBlank { localizedContext().getString(R.string.default_vault_name) }
         _vaultOwnerName.value = clean
+        cryptoManager.vaultName = clean
         appPrefs.edit().putString("vault_owner_name", clean).apply()
     }
 
     fun createFolder(folderName: String) {
-        val clean = folderName.trim().ifBlank { "Nueva Carpeta" }
+        val clean = folderName.trim().ifBlank { localizedContext().getString(R.string.default_new_folder) }
         if (!_customFolders.value.contains(clean)) {
             val updated = _customFolders.value + clean
             _customFolders.value = updated
@@ -309,7 +325,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             _isSaving.value = false
             refreshVaultStats()
-            _statusMessage.value = "Carpeta renombrada a $cleanNew"
+            _statusMessage.value = localizedContext().getString(R.string.status_folder_renamed, cleanNew)
         }
     }
 
@@ -324,7 +340,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 _selectedFolder.value = null
             }
             refreshVaultStats()
-            _statusMessage.value = "Carpeta eliminada (notas movidas a General)"
+            _statusMessage.value = localizedContext().getString(R.string.status_folder_deleted)
         }
     }
 
@@ -339,18 +355,22 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private var isDeletingNote = false
 
     private var loadNoteJob: kotlinx.coroutines.Job? = null
+    private var hasUnsavedChanges = false
 
     // Note Editing
     private fun loadNote(noteId: String?) {
         isDeletingNote = false
+        hasUnsavedChanges = false
         loadNoteJob?.cancel()
         val targetId = noteId ?: java.util.UUID.randomUUID().toString()
         _editingNoteId.value = targetId
-        _isPreviewMode.value = false
+        // Saved notes open in View (Preview) Mode; new notes open in Edit Mode
+        _isPreviewMode.value = noteId != null
+        _lastSavedTime.value = null
+        _noteTitle.value = ""
+        _noteContent.value = ""
         if (noteId == null) {
             // New Note
-            _noteTitle.value = ""
-            _noteContent.value = ""
             _noteFolder.value = _selectedFolder.value ?: "General"
             _noteTags.value = _selectedTag.value?.let { listOf(it) } ?: emptyList()
             _noteIsPinned.value = false
@@ -373,29 +393,41 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateNoteTitle(title: String) {
-        _noteTitle.value = title
+        if (_noteTitle.value != title) {
+            hasUnsavedChanges = true
+            _noteTitle.value = title
+        }
     }
 
     fun updateNoteContent(content: String) {
-        _noteContent.value = content
+        if (_noteContent.value != content) {
+            hasUnsavedChanges = true
+            _noteContent.value = content
+        }
     }
 
     fun updateNoteFolder(folder: String) {
-        _noteFolder.value = folder
+        if (_noteFolder.value != folder) {
+            hasUnsavedChanges = true
+            _noteFolder.value = folder
+        }
     }
 
     fun addTag(tag: String) {
         val clean = tag.trim().removePrefix("#")
         if (clean.isNotBlank() && !_noteTags.value.contains(clean)) {
+            hasUnsavedChanges = true
             _noteTags.value = _noteTags.value + clean
         }
     }
 
     fun removeTag(tag: String) {
+        hasUnsavedChanges = true
         _noteTags.value = _noteTags.value.filter { it != tag }
     }
 
     fun togglePinned() {
+        hasUnsavedChanges = true
         _noteIsPinned.value = !_noteIsPinned.value
     }
 
@@ -406,12 +438,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private var saveJob: kotlinx.coroutines.Job? = null
 
     fun saveCurrentNote() {
-        if (!_isUnlocked.value || isDeletingNote) return
+        if (!_isUnlocked.value || isDeletingNote || !hasUnsavedChanges) return
         val title = _noteTitle.value.trim()
         val content = _noteContent.value
         // If both title and content are blank, don't persist an empty note
         if (title.isBlank() && content.isBlank()) return
-        val finalTitle = title.ifBlank { "Nota sin título" }
+        val finalTitle = title.ifBlank { localizedContext().getString(R.string.default_untitled_note) }
 
         val currentId = _editingNoteId.value
         val currentFolder = _noteFolder.value
@@ -430,6 +462,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 isPinned = isPinned
             )
             if (!isDeletingNote && isActive) {
+                hasUnsavedChanges = false
                 _editingNoteId.value = savedId
                 _lastSavedTime.value = System.currentTimeMillis()
             }
@@ -447,7 +480,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             repository.syncAllNotesToMarkdown()
             _isSaving.value = false
             refreshVaultStats()
-            _statusMessage.value = "Carpeta actualizada: ${_vaultStoragePath.value}"
+            _statusMessage.value = localizedContext().getString(R.string.status_folder_updated, _vaultStoragePath.value)
         }
     }
 
@@ -456,12 +489,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _isSaving.value = true
             repository.syncAllNotesToMarkdown()
             _isSaving.value = false
-            _statusMessage.value = "Notas sincronizadas en formato .md"
+            _statusMessage.value = localizedContext().getString(R.string.status_notes_synced)
         }
     }
 
     fun deleteCurrentNote() {
         isDeletingNote = true
+        hasUnsavedChanges = false
         saveJob?.cancel()
         loadNoteJob?.cancel()
         val id = _editingNoteId.value
@@ -473,7 +507,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch {
                 repository.deleteNote(id)
                 refreshVaultStats()
-                _statusMessage.value = "Nota eliminada"
+                _statusMessage.value = localizedContext().getString(R.string.status_note_deleted)
                 isDeletingNote = false
             }
         } else {
@@ -486,6 +520,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         loadNoteJob?.cancel()
         if (_editingNoteId.value == noteId) {
             isDeletingNote = true
+            hasUnsavedChanges = false
             _editingNoteId.value = null
             _noteTitle.value = ""
             _noteContent.value = ""
@@ -494,7 +529,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteNote(noteId)
             refreshVaultStats()
-            _statusMessage.value = "Nota eliminada"
+            _statusMessage.value = localizedContext().getString(R.string.status_note_deleted)
             isDeletingNote = false
         }
     }
@@ -513,6 +548,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             lines[lineIndex] = newLine
             _noteContent.value = lines.joinToString("\n")
+            hasUnsavedChanges = true
             saveCurrentNote()
         }
     }
@@ -523,7 +559,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             val noteId = _editingNoteId.value ?: run {
                 val newId = repository.saveNote(
                     id = null,
-                    title = _noteTitle.value.ifBlank { "Nota con adjunto" },
+                    title = _noteTitle.value.ifBlank { localizedContext().getString(R.string.default_note_with_attachment) },
                     content = _noteContent.value,
                     folder = _noteFolder.value,
                     tags = _noteTags.value
@@ -544,7 +580,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             val noteId = _editingNoteId.value ?: run {
                 val newId = repository.saveNote(
                     id = null,
-                    title = _noteTitle.value.ifBlank { "Nota con adjunto" },
+                    title = _noteTitle.value.ifBlank { localizedContext().getString(R.string.default_note_with_attachment) },
                     content = _noteContent.value,
                     folder = _noteFolder.value,
                     tags = _noteTags.value
@@ -571,29 +607,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     // Markdown Export & Sharing
     fun exportCurrentNoteAsMarkdown(context: Context) {
         viewModelScope.launch {
+            val locCtx = localizedContext()
             val currentNote = Note(
                 id = _editingNoteId.value ?: "temp",
-                title = _noteTitle.value.ifBlank { "Nota" },
+                title = _noteTitle.value.ifBlank { locCtx.getString(R.string.default_note_title) },
                 content = _noteContent.value,
                 folder = _noteFolder.value,
                 tags = _noteTags.value,
                 isPinned = _noteIsPinned.value
             )
             val exportedFile = repository.exportNoteToMarkdownFile(currentNote)
-            shareFile(context, exportedFile, "text/markdown", "Exportar Nota Markdown")
+            shareFile(context, exportedFile, "text/markdown", locCtx.getString(R.string.share_export_markdown))
         }
     }
 
     fun exportFullVaultZip(context: Context) {
         viewModelScope.launch {
+            val locCtx = localizedContext()
             _isExporting.value = true
-            _statusMessage.value = "Generando archivo ZIP de la bóveda..."
+            _statusMessage.value = locCtx.getString(R.string.status_generating_zip)
             try {
                 val zipFile = repository.exportVaultToZip()
-                _statusMessage.value = "Bóveda exportada exitosamente"
-                shareFile(context, zipFile, "application/zip", "Exportar Bóveda LogitNotes (.zip)")
+                _statusMessage.value = locCtx.getString(R.string.status_vault_exported)
+                shareFile(context, zipFile, "application/zip", locCtx.getString(R.string.share_export_vault_zip))
             } catch (e: Exception) {
-                _statusMessage.value = "Error al exportar: ${e.message}"
+                _statusMessage.value = locCtx.getString(R.string.status_export_error, e.message ?: "")
             } finally {
                 _isExporting.value = false
             }
@@ -602,12 +640,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun importMarkdownFile(rawMarkdown: String) {
         viewModelScope.launch {
+            val locCtx = localizedContext()
             try {
-                repository.importMarkdownNote(rawMarkdown)
+                repository.importMarkdownNote(rawMarkdown, defaultFolder = locCtx.getString(R.string.folder_imported))
                 refreshVaultStats()
-                _statusMessage.value = "Nota importada con éxito"
+                _statusMessage.value = locCtx.getString(R.string.status_note_imported)
             } catch (e: Exception) {
-                _statusMessage.value = "Error al importar nota: ${e.message}"
+                _statusMessage.value = locCtx.getString(R.string.status_import_error, e.message ?: "")
             }
         }
     }
@@ -627,7 +666,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             context.startActivity(chooser)
         } catch (e: Exception) {
             e.printStackTrace()
-            _statusMessage.value = "Error al compartir archivo: ${e.message}"
+            _statusMessage.value = localizedContext().getString(R.string.status_share_error, e.message ?: "")
         }
     }
 

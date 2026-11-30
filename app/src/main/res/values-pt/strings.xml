@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LogitNotes</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_create">Criar</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_add">Adicionar</string>
+    <string name="action_rename">Renomear</string>
+    <string name="action_clear">Limpar</string>
+    <string name="action_lock">Bloquear</string>
+
+    <!-- ViewModel & Repository -->
+    <string name="error_master_password_length">A palavra-passe mestra deve ter pelo menos 4 caracteres</string>
+    <string name="default_vault_name">Meu Cofre</string>
+    <string name="error_init_vault">Erro ao inicializar o cofre</string>
+    <string name="status_folder_configured">Pasta configurada: %1$s</string>
+    <string name="error_wrong_password">Palavra-passe mestra incorreta</string>
+    <string name="error_biometric_auth">Erro de autenticação biométrica</string>
+    <string name="default_new_folder">Nova Pasta</string>
+    <string name="status_folder_renamed">Pasta renomeada para %1$s</string>
+    <string name="status_folder_deleted">Pasta eliminada (notas movidas para Geral)</string>
+    <string name="folder_general">Geral</string>
+    <string name="folder_imported">Importadas</string>
+    <string name="default_untitled_note">Nota sem título</string>
+    <string name="status_folder_updated">Pasta atualizada: %1$s</string>
+    <string name="status_notes_synced">Notas sincronizadas no formato .md</string>
+    <string name="status_note_deleted">Nota eliminada</string>
+    <string name="default_note_with_attachment">Nota com anexo</string>
+    <string name="default_note_title">Nota</string>
+    <string name="share_export_markdown">Exportar Nota Markdown</string>
+    <string name="status_generating_zip">A gerar arquivo ZIP do cofre...</string>
+    <string name="status_vault_exported">Cofre exportado com sucesso</string>
+    <string name="share_export_vault_zip">Exportar Cofre LogitNotes (.zip)</string>
+    <string name="status_export_error">Erro ao exportar: %1$s</string>
+    <string name="status_note_imported">Nota importada com sucesso</string>
+    <string name="status_import_error">Erro ao importar nota: %1$s</string>
+    <string name="status_share_error">Erro ao partilhar ficheiro: %1$s</string>
+
+    <!-- BiometricHelper -->
+    <string name="biometric_unlock_title">Desbloquear Cofre</string>
+    <string name="biometric_unlock_subtitle">Use a sua impressão digital, rosto ou credenciais para decifrar as notas</string>
+    <string name="biometric_negative_btn">Usar Palavra-passe</string>
+    <string name="biometric_auth_failed">Autenticação não reconhecida.</string>
+    <string name="biometric_unavailable">Biometria indisponível neste dispositivo: %1$s</string>
+
+    <!-- LockScreen -->
+    <string name="lock_biometric_prompt_title">Desbloquear LogitNotes</string>
+    <string name="lock_biometric_prompt_subtitle">Use a sua impressão digital ou reconhecimento facial</string>
+    <string name="lock_create_new_vault">Criar Novo Cofre</string>
+    <string name="lock_subtitle_unlock">Cofre cifrado 100% local. Desbloqueie com impressão digital, rosto ou palavra-passe.</string>
+    <string name="lock_subtitle_setup">Configure o nome, armazenamento local e a sua palavra-passe pessoal (sem palavras-passe predefinidas).</string>
+    <string name="lock_unlock_biometric_btn">Desbloquear com Impressão / Rosto</string>
+    <string name="lock_or_password">"  ou com palavra-passe  "</string>
+    <string name="lock_master_password_label">Palavra-passe Mestra</string>
+    <string name="lock_show_password_cd">Mostrar palavra-passe</string>
+    <string name="lock_open_vault_btn">Abrir Cofre</string>
+    <string name="lock_vault_name_label">Nome do Cofre</string>
+    <string name="lock_vault_name_placeholder">Ex. Alex, O Meu Cofre Secreto...</string>
+    <string name="lock_notes_folder_label">Pasta onde as notas (.md) serão guardadas:</string>
+    <string name="lock_pick_explorer_title">Escolher com Explorador de Ficheiros</string>
+    <string name="lock_selected_folder_prefix">✓ Pasta: %1$s</string>
+    <string name="lock_pick_explorer_desc">Abre o gestor de ficheiros para escolher qualquer pasta</string>
+    <string name="lock_change_picked_folder">Alterar Pasta Escolhida</string>
+    <string name="lock_open_explorer_btn">Abrir Explorador de Ficheiros</string>
+    <string name="lock_documents_title">Pasta Documentos Predefinida</string>
+    <string name="lock_documents_desc">Guarda diretamente em Documents/LogitNotes</string>
+    <string name="lock_sandbox_title">Armazenamento Interno Protegido</string>
+    <string name="lock_sandbox_desc">Isolado dentro da aplicação para máxima privacidade</string>
+    <string name="lock_master_password_min">Palavra-passe Mestra (Mín. 4 caracteres)</string>
+    <string name="lock_confirm_password_label">Confirmar Palavra-passe Mestra</string>
+    <string name="lock_password_too_short">⚠️ Mínimo 4 caracteres</string>
+    <string name="lock_password_valid_length">✓ Comprimento válido</string>
+    <string name="lock_passwords_match">✓ Palavras-passe coincidem</string>
+    <string name="lock_passwords_mismatch">✕ Não coincidem</string>
+    <string name="lock_password_tip">💡 Escolha a sua própria palavra-passe pessoal. Sem chaves predefinidas.</string>
+    <string name="lock_biometric_switch_title">Impressão Digital ou Reconhecimento Facial</string>
+    <string name="lock_biometric_switch_desc">Desbloqueio biométrico rápido e seguro</string>
+    <string name="lock_create_vault_btn">Criar Cofre Cifrado</string>
+    <string name="lock_footer_crypto">Cifra Militar AES-256-GCM e PBKDF2 (100k iterações)</string>
+    <string name="chosen_folder_fallback">Pasta escolhida</string>
+
+    <!-- VaultListScreen -->
+    <string name="cd_new_note">Nova Nota</string>
+    <string name="cd_search_notes">Pesquisar notas</string>
+    <string name="cd_switch_to_light">Mudar para modo claro</string>
+    <string name="cd_switch_to_dark">Mudar para modo escuro</string>
+    <string name="cd_settings">Definições</string>
+    <string name="search_vault_placeholder">Pesquisar em todo o cofre...</string>
+    <string name="cd_close_search">Fechar pesquisa</string>
+    <string name="search_results_count">Resultados (%1$d)</string>
+    <string name="action_close_search">Fechar pesquisa</string>
+    <string name="search_no_results">Nenhuma nota encontrada para \"%1$s\"</string>
+    <string name="all_notes_count">Todas as notas (%1$d)</string>
+    <string name="cd_back_to_vault">Voltar ao Cofre</string>
+    <string name="vault_spaced_header">C O F R E</string>
+    <string name="cd_rename_folder">Renomear pasta</string>
+    <string name="search_in_folder_placeholder">Pesquisar notas em %1$s...</string>
+    <string name="empty_folder_title">Sem notas em %1$s</string>
+    <string name="empty_folder_subtitle">Toque no botão + para escrever a sua primeira nota</string>
+    <string name="dialog_new_folder_title">Nova Pasta</string>
+    <string name="dialog_new_folder_placeholder">Nome da pasta (ex. trabalho, projetos)</string>
+    <string name="dialog_rename_folder_title">Renomear Pasta</string>
+    <string name="dialog_rename_folder_message">Introduza o novo nome para a pasta \"%1$s\":</string>
+    <string name="dialog_folder_name_placeholder">Nome da pasta</string>
+    <string name="dialog_delete_note_title">Eliminar nota</string>
+    <string name="dialog_delete_note_message">Eliminar permanentemente a nota \"%1$s\"? Será apagada da pasta \"%2$s\" e dos ficheiros do dispositivo.</string>
+    <string name="dialog_vault_name_title">Nome do Cofre</string>
+    <string name="dialog_vault_name_placeholder">O seu nome ou nome do cofre</string>
+    <string name="folder_notes_count">%1$d notas</string>
+    <string name="add_folder_card">+ Pasta</string>
+    <string name="cd_unpin">Desafixar</string>
+    <string name="cd_pin">Fixar</string>
+    <string name="cd_delete_note">Eliminar nota</string>
+
+    <!-- NoteDetailScreen -->
+    <string name="note_saving">A guardar...</string>
+    <string name="note_saved">Guardado</string>
+    <string name="cd_back_to_vault_detail">Voltar ao cofre</string>
+    <string name="cd_edit_mode">Modo de Edição</string>
+    <string name="cd_preview_mode">Modo de Visualização</string>
+    <string name="cd_export_markdown">Exportar Markdown (.md)</string>
+    <string name="cd_pin_note">Fixar nota</string>
+    <string name="cd_attach_photo">Anexar Foto</string>
+    <string name="cd_attach_file">Anexar Ficheiro</string>
+    <string name="cd_remove_tag">Remover etiqueta</string>
+    <string name="note_add_tag">Etiqueta</string>
+    <string name="note_title_placeholder">Título da nota...</string>
+    <string name="note_content_placeholder">Comece a escrever em Markdown...\n\n# Título\n- [ ] Tarefa pendente\n> Citação inspiradora\n**Texto em negrito**</string>
+    <string name="dialog_add_tag_title">Adicionar Etiqueta</string>
+    <string name="dialog_add_tag_placeholder">ex. finanças, ideias, notas</string>
+    <string name="dialog_move_folder_title">Mover para Pasta</string>
+    <string name="dialog_delete_confirm_title">Eliminar nota?</string>
+    <string name="dialog_delete_confirm_message">Esta nota cifrada e os seus anexos serão eliminados de forma irreversível do seu cofre.</string>
+    <string name="toolbar_bold">Negrito</string>
+    <string name="toolbar_italic">Itálico</string>
+    <string name="toolbar_heading">Título (H1/H2/H3)</string>
+    <string name="toolbar_checklist">Lista de tarefas</string>
+    <string name="toolbar_bullet_list">Lista com marcadores</string>
+    <string name="toolbar_numbered_list">Lista numerada</string>
+    <string name="toolbar_quote">Citação</string>
+    <string name="toolbar_code">Código</string>
+    <string name="toolbar_divider">Separador</string>
+    <string name="attachments_encrypted_count">Anexos Cifrados (%1$d)</string>
+    <string name="attachment_encrypted_info">Cifrado AES-256 • %1$d KB</string>
+    <string name="cd_delete_attachment">Eliminar anexo</string>
+    <string name="attachment_default_prefix">anexo_%1$d</string>
+
+    <!-- MarkdownViewer -->
+    <string name="markdown_empty_hint">Nota vazia. Toque no modo de edição para começar a escrever.</string>
+    <string name="cd_completed">Concluído</string>
+    <string name="cd_pending">Pendente</string>
+
+    <!-- SettingsScreen -->
+    <string name="settings_title">Definições do Cofre</string>
+    <string name="settings_dark_mode_title">Modo Escuro</string>
+    <string name="settings_dark_mode_on">Tema escuro quente ativo</string>
+    <string name="settings_dark_mode_off">Tema marfim quente ativo</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_system">Automático (Sistema)</string>
+    <string name="settings_language_dialog_title">Selecionar Idioma</string>
+    <string name="settings_local_storage_title">Armazenamento 100% Local</string>
+    <string name="settings_local_storage_desc">As suas notas são guardadas exclusivamente no armazenamento interno do dispositivo com cifra AES-256-GCM. Sem servidores, sem telemetria e sem dependências externas.</string>
+    <string name="settings_crypto_title">Cifra Militar AES-256-GCM</string>
+    <string name="settings_crypto_desc">Chave derivada por PBKDF2 (100.000 iterações)</string>
+    <string name="settings_folder_title">Pasta de Notas (.md)</string>
+    <string name="settings_folder_desc">Cada nota é guardada automaticamente como um ficheiro .md padrão dentro desta pasta, organizada em subpastas:</string>
+    <string name="settings_active_path">Caminho ativo:</string>
+    <string name="settings_change_folder">Alterar Pasta</string>
+    <string name="settings_sync_md">Sincronizar .md</string>
+    <string name="settings_security_title">Segurança e Bloqueio</string>
+    <string name="settings_biometric_title">Desbloqueio Biométrico</string>
+    <string name="settings_biometric_desc">Abrir com impressão digital ou reconhecimento facial</string>
+    <string name="settings_lock_now">Bloquear Cofre Imediatamente</string>
+    <string name="settings_backup_title">Cópia de Segurança e Markdown</string>
+    <string name="settings_backup_desc">Exporte as suas notas como ficheiros .md padrão organizados em pastas com anexos, 100% portáteis.</string>
+    <string name="settings_export_zip">Exportar Cofre Completo (.zip)</string>
+    <string name="settings_import_md">Importar Nota Markdown (.md)</string>
+    <string name="settings_tech_details_title">Detalhes Técnicos</string>
+    <string name="spec_app">Aplicação</string>
+    <string name="spec_encryption">Cifra</string>
+    <string name="spec_encryption_value">AES-256-GCM Autenticado</string>
+    <string name="spec_storage">Armazenamento</string>
+    <string name="spec_storage_value">100% Local no Dispositivo</string>
+    <string name="spec_notes_count">Notas guardadas</string>
+    <string name="spec_folders_count">Pastas criadas</string>
+    <string name="spec_attachments_count">Anexos</string>
+    <string name="spec_disk_size">Tamanho em disco</string>
+    <string name="spec_save_location">Local de gravação</string>
+    <string name="dialog_select_folder_title">Selecionar Pasta de Notas</string>
+    <string name="dialog_select_folder_desc">Escolha como deseja guardar os ficheiros .md:</string>
+    <string name="storage_documents_option">Pasta Documentos (Documents/LogitNotes)</string>
+    <string name="storage_downloads_option">Pasta Transferências (Download/LogitNotes)</string>
+    <string name="storage_sandbox_option">Armazenamento Interno Protegido</string>
+
+    <!-- VaultFileManager -->
+    <string name="storage_desc_saf">Pasta do Explorador (%1$s)</string>
+    <string name="storage_desc_documents">Pasta Documentos (%1$s)</string>
+    <string name="storage_desc_downloads">Pasta Transferências (%1$s)</string>
+    <string name="storage_desc_custom">Caminho Personalizado (%1$s)</string>
+    <string name="storage_desc_sandbox">Armazenamento Interno Protegido (%1$s)</string>
+    <string name="storage_saf_fallback">Pasta no Explorador de Ficheiros</string>
+    <string name="storage_saf_explorer">Explorador de Ficheiros (%1$s)</string>
+</resources>

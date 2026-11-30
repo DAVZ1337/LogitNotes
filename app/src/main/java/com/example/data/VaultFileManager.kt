@@ -5,9 +5,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import androidx.documentfile.provider.DocumentFile
+import com.example.R
 import com.example.model.Note
 import com.example.model.NoteAttachment
 import com.example.security.CryptoManager
+import com.example.ui.LocaleHelper
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -23,6 +25,8 @@ class VaultFileManager(
 ) {
     private val prefs = context.getSharedPreferences("vault_storage_prefs", Context.MODE_PRIVATE)
 
+    private fun localizedContext(): Context = LocaleHelper.applySavedLocale(context)
+
     fun getVaultLocationType(): String {
         return prefs.getString("vault_storage_type", "DOCUMENTS") ?: "DOCUMENTS"
     }
@@ -36,20 +40,21 @@ class VaultFileManager(
         val type = getVaultLocationType()
         if (type == "SAF_TREE") {
             return prefs.getString("vault_friendly_path", null)
-                ?: prefs.getString("vault_tree_uri", "Carpeta en Explorador de Archivos")!!
+                ?: prefs.getString("vault_tree_uri", localizedContext().getString(R.string.storage_saf_fallback))!!
         }
         return vaultDir.absolutePath
     }
 
     fun getVaultLocationDescription(): String {
+        val locCtx = localizedContext()
         val type = getVaultLocationType()
         val path = getVaultStoragePath()
         return when (type) {
-            "SAF_TREE" -> "Carpeta de Explorador ($path)"
-            "DOCUMENTS" -> "Carpeta Documentos ($path)"
-            "DOWNLOADS" -> "Carpeta Descargas ($path)"
-            "CUSTOM" -> "Ruta Personalizada ($path)"
-            else -> "Almacenamiento Interno Protegido ($path)"
+            "SAF_TREE" -> locCtx.getString(R.string.storage_desc_saf, path)
+            "DOCUMENTS" -> locCtx.getString(R.string.storage_desc_documents, path)
+            "DOWNLOADS" -> locCtx.getString(R.string.storage_desc_downloads, path)
+            "CUSTOM" -> locCtx.getString(R.string.storage_desc_custom, path)
+            else -> locCtx.getString(R.string.storage_desc_sandbox, path)
         }
     }
 
@@ -61,13 +66,14 @@ class VaultFileManager(
             )
         } catch (_: Exception) {}
 
+        val locCtx = localizedContext()
         val doc = DocumentFile.fromTreeUri(context, treeUri)
-        val name = friendlyName ?: doc?.name ?: "Carpeta seleccionada"
+        val name = friendlyName ?: doc?.name ?: locCtx.getString(R.string.chosen_folder_fallback)
         val friendlyPath = if (treeUri.path?.contains("primary:") == true) {
             val sub = treeUri.path?.substringAfter("primary:")?.substringBefore("/document") ?: ""
             "/storage/emulated/0/$sub"
         } else {
-            "Explorador de Archivos ($name)"
+            locCtx.getString(R.string.storage_saf_explorer, name)
         }
 
         prefs.edit()

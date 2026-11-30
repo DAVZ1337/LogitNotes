@@ -74,11 +74,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.Note
 import com.example.ui.VaultViewModel
 import com.example.ui.theme.BorderDashedWarm
@@ -148,7 +150,7 @@ fun VaultListScreen(
                 shape = CircleShape,
                 modifier = Modifier.testTag("create_note_fab")
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Nueva Nota", modifier = Modifier.size(26.dp))
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_new_note), modifier = Modifier.size(26.dp))
             }
         }
     ) { innerPadding ->
@@ -213,7 +215,7 @@ fun VaultListScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Search,
-                                    contentDescription = "Buscar notas",
+                                    contentDescription = stringResource(R.string.cd_search_notes),
                                     tint = if (isSearchActive || searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -228,7 +230,7 @@ fun VaultListScreen(
                             ) {
                                 Icon(
                                     imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                                    contentDescription = if (isDarkMode) "Cambiar a modo claro" else "Cambiar a modo oscuro",
+                                    contentDescription = if (isDarkMode) stringResource(R.string.cd_switch_to_light) else stringResource(R.string.cd_switch_to_dark),
                                     tint = if (isDarkMode) FolderAmber else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -244,7 +246,7 @@ fun VaultListScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Settings,
-                                    contentDescription = "Ajustes",
+                                    contentDescription = stringResource(R.string.cd_settings),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -267,7 +269,7 @@ fun VaultListScreen(
                                     Text(text = "🔒", fontSize = 12.sp)
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "Bloquear",
+                                        text = stringResource(R.string.action_lock),
                                         style = MaterialTheme.typography.bodyMedium.copy(
                                             fontWeight = FontWeight.Medium,
                                             fontSize = 13.sp,
@@ -286,18 +288,18 @@ fun VaultListScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { viewModel.setSearchQuery(it) },
-                            placeholder = { Text("Buscar en toda la bóveda...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
+                            placeholder = { Text(stringResource(R.string.search_vault_placeholder), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp) },
                             leadingIcon = {
                                 Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
                                     IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Limpiar", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear), modifier = Modifier.size(16.dp))
                                     }
                                 } else {
                                     IconButton(onClick = { isSearchActive = false }) {
-                                        Icon(Icons.Default.Close, contentDescription = "Cerrar búsqueda", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_close_search), modifier = Modifier.size(16.dp))
                                     }
                                 }
                             },
@@ -332,7 +334,7 @@ fun VaultListScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Resultados (${searchResults.size})",
+                                text = stringResource(R.string.search_results_count, searchResults.size),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -342,7 +344,7 @@ fun VaultListScreen(
                                 viewModel.setSearchQuery("")
                                 isSearchActive = false
                             }) {
-                                Text("Cerrar búsqueda", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                Text(stringResource(R.string.action_close_search), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                             }
                         }
                     }
@@ -362,7 +364,7 @@ fun VaultListScreen(
                                     Text(text = "🔍", fontSize = 28.sp)
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
-                                        text = "No se encontraron notas para \"$searchQuery\"",
+                                        text = stringResource(R.string.search_no_results, searchQuery),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -462,7 +464,7 @@ fun VaultListScreen(
                     item {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Todas las notas (${allNotes.size})",
+                            text = stringResource(R.string.all_notes_count, allNotes.size),
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -512,14 +514,14 @@ fun VaultListScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Volver a Bóveda",
+                                contentDescription = stringResource(R.string.cd_back_to_vault),
                                 tint = TextPrimaryDark
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "B Ó V E D A",
+                                text = stringResource(R.string.vault_spaced_header),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     letterSpacing = 2.sp,
                                     fontSize = 11.sp,
@@ -546,7 +548,7 @@ fun VaultListScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
-                                        contentDescription = "Renombrar carpeta",
+                                        contentDescription = stringResource(R.string.cd_rename_folder),
                                         tint = TextSecondaryMuted,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -561,14 +563,14 @@ fun VaultListScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { viewModel.setSearchQuery(it) },
-                        placeholder = { Text("Buscar notas en $currentFolder...", color = TextSecondaryMuted) },
+                        placeholder = { Text(stringResource(R.string.search_in_folder_placeholder, currentFolder), color = TextSecondaryMuted) },
                         leadingIcon = {
                             Icon(Icons.Default.Search, contentDescription = null, tint = TextSecondaryMuted)
                         },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Limpiar")
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear))
                                 }
                             }
                         },
@@ -598,13 +600,13 @@ fun VaultListScreen(
                             Text(text = "📁", fontSize = 42.sp)
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "No hay notas en $currentFolder",
+                                text = stringResource(R.string.empty_folder_title, currentFolder),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                                 color = TextPrimaryDark
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Pulsa el botón + para escribir tu primera nota",
+                                text = stringResource(R.string.empty_folder_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondaryMuted
                             )
@@ -634,7 +636,7 @@ fun VaultListScreen(
             onDismissRequest = { showNewFolderDialog = false },
             title = {
                 Text(
-                    text = "Nueva Carpeta",
+                    text = stringResource(R.string.dialog_new_folder_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif)
                 )
             },
@@ -642,7 +644,7 @@ fun VaultListScreen(
                 OutlinedTextField(
                     value = newFolderNameInput,
                     onValueChange = { newFolderNameInput = it },
-                    placeholder = { Text("Nombre de la carpeta (ej. dvid, proyectos)") },
+                    placeholder = { Text(stringResource(R.string.dialog_new_folder_placeholder)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = TextPrimaryDark
@@ -659,12 +661,12 @@ fun VaultListScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TextPrimaryDark)
                 ) {
-                    Text("Crear", color = Color.White)
+                    Text(stringResource(R.string.action_create), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNewFolderDialog = false }) {
-                    Text("Cancelar", color = TextSecondaryMuted)
+                    Text(stringResource(R.string.action_cancel), color = TextSecondaryMuted)
                 }
             }
         )
@@ -676,14 +678,14 @@ fun VaultListScreen(
             onDismissRequest = { showRenameFolderDialog = false },
             title = {
                 Text(
-                    text = "Renombrar Carpeta",
+                    text = stringResource(R.string.dialog_rename_folder_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
                 )
             },
             text = {
                 Column {
                     Text(
-                        text = "Introduce el nuevo nombre para la carpeta \"$folderToRename\":",
+                        text = stringResource(R.string.dialog_rename_folder_message, folderToRename),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondaryMuted
                     )
@@ -691,7 +693,7 @@ fun VaultListScreen(
                     OutlinedTextField(
                         value = renameFolderInput,
                         onValueChange = { renameFolderInput = it },
-                        placeholder = { Text("Nombre de la carpeta") },
+                        placeholder = { Text(stringResource(R.string.dialog_folder_name_placeholder)) },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -716,12 +718,12 @@ fun VaultListScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = TextPrimaryDark),
                     modifier = Modifier.testTag("confirm_rename_folder_btn")
                 ) {
-                    Text("Renombrar", color = Color.White)
+                    Text(stringResource(R.string.action_rename), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameFolderDialog = false }) {
-                    Text("Cancelar", color = TextSecondaryMuted)
+                    Text(stringResource(R.string.action_cancel), color = TextSecondaryMuted)
                 }
             }
         )
@@ -730,17 +732,18 @@ fun VaultListScreen(
     // Dialog to Delete Note (from list or inside any folder)
     if (noteToDelete != null) {
         val targetNote = noteToDelete!!
+        val untitled = stringResource(R.string.default_untitled_note)
         AlertDialog(
             onDismissRequest = { noteToDelete = null },
             title = {
                 Text(
-                    text = "Eliminar nota",
+                    text = stringResource(R.string.dialog_delete_note_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
                 )
             },
             text = {
                 Text(
-                    text = "¿Seguro que deseas eliminar permanentemente la nota \"${targetNote.title.ifBlank { "Sin título" }}\"? Se borrará de la carpeta \"${targetNote.folder}\" y de los archivos del dispositivo.",
+                    text = stringResource(R.string.dialog_delete_note_message, targetNote.title.ifBlank { untitled }, targetNote.folder),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextPrimaryDark
                 )
@@ -755,12 +758,12 @@ fun VaultListScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = RoseError),
                     modifier = Modifier.testTag("confirm_delete_note_btn")
                 ) {
-                    Text("Eliminar", color = Color.White)
+                    Text(stringResource(R.string.action_delete), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { noteToDelete = null }) {
-                    Text("Cancelar", color = TextSecondaryMuted)
+                    Text(stringResource(R.string.action_cancel), color = TextSecondaryMuted)
                 }
             }
         )
@@ -772,7 +775,7 @@ fun VaultListScreen(
             onDismissRequest = { showEditOwnerDialog = false },
             title = {
                 Text(
-                    text = "Nombre de la Bóveda",
+                    text = stringResource(R.string.dialog_vault_name_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif)
                 )
             },
@@ -780,7 +783,7 @@ fun VaultListScreen(
                 OutlinedTextField(
                     value = newOwnerNameInput,
                     onValueChange = { newOwnerNameInput = it },
-                    placeholder = { Text("Tu nombre o nombre de bóveda") },
+                    placeholder = { Text(stringResource(R.string.dialog_vault_name_placeholder)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = TextPrimaryDark
@@ -797,12 +800,12 @@ fun VaultListScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = TextPrimaryDark)
                 ) {
-                    Text("Guardar", color = Color.White)
+                    Text(stringResource(R.string.action_save), color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEditOwnerDialog = false }) {
-                    Text("Cancelar", color = TextSecondaryMuted)
+                    Text(stringResource(R.string.action_cancel), color = TextSecondaryMuted)
                 }
             }
         )
@@ -858,7 +861,7 @@ fun FolderCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Renombrar carpeta",
+                        contentDescription = stringResource(R.string.cd_rename_folder),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -878,7 +881,7 @@ fun FolderCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "$noteCount notas",
+                    text = stringResource(R.string.folder_notes_count, noteCount),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -912,7 +915,7 @@ fun AddFolderCard(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "+ Carpeta",
+                text = stringResource(R.string.add_folder_card),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Normal,
                     fontSize = 15.sp,
@@ -1013,7 +1016,7 @@ private fun NoteCardItem(
                     ) {
                         Icon(
                             imageVector = if (note.isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                            contentDescription = if (note.isPinned) "Desfijar" else "Fijar",
+                            contentDescription = if (note.isPinned) stringResource(R.string.cd_unpin) else stringResource(R.string.cd_pin),
                             tint = if (note.isPinned) FolderAmber else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                             modifier = Modifier.size(18.dp)
                         )
@@ -1026,7 +1029,7 @@ private fun NoteCardItem(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Eliminar nota",
+                            contentDescription = stringResource(R.string.cd_delete_note),
                             tint = RoseError.copy(alpha = 0.85f),
                             modifier = Modifier.size(18.dp)
                         )

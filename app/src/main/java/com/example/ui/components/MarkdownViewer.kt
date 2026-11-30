@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
@@ -58,7 +60,7 @@ fun MarkdownViewer(
     ) {
         if (markdownText.isBlank()) {
             Text(
-                text = "Nota vacía. Toca el modo de edición para comenzar a escribir.",
+                text = stringResource(R.string.markdown_empty_hint),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 fontStyle = FontStyle.Italic
@@ -270,7 +272,7 @@ private fun ChecklistItem(
     ) {
         Icon(
             imageVector = if (checked) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
-            contentDescription = if (checked) "Completado" else "Pendiente",
+            contentDescription = stringResource(if (checked) R.string.cd_completed else R.string.cd_pending),
             tint = if (checked) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp)
         )
