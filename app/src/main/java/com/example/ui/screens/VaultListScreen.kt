@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -8,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +41,13 @@ import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -62,6 +70,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -82,6 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.Note
+import com.example.model.PdfDocumentItem
 import com.example.ui.VaultViewModel
 import com.example.ui.theme.BorderDashedWarm
 import com.example.ui.theme.BorderSubtleWarm
@@ -107,6 +117,10 @@ fun VaultListScreen(
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val notes by viewModel.filteredNotes.collectAsState()
     val allNotes by viewModel.allNotesFlow.collectAsState(initial = emptyList())
+    val allPdfs by viewModel.pdfDocuments.collectAsState()
+    val trashedNotes by viewModel.trashedNotesFlow.collectAsState(initial = emptyList())
+    val trashedPdfs by viewModel.trashedPdfDocuments.collectAsState()
+    val trashCount = trashedNotes.size + trashedPdfs.size
     val folders by viewModel.folders.collectAsState()
     val selectedFolder by viewModel.selectedFolder.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -122,9 +136,18 @@ fun VaultListScreen(
     var renameFolderInput by remember { mutableStateOf("") }
 
     var noteToDelete by remember { mutableStateOf<Note?>(null) }
+    var pdfToDelete by remember { mutableStateOf<PdfDocumentItem?>(null) }
 
     var showEditOwnerDialog by remember { mutableStateOf(false) }
     var newOwnerNameInput by remember { mutableStateOf(vaultOwnerName) }
+
+    val pdfPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.importPdfAndOpen(uri)
+        }
+    }
 
     val scope = rememberCoroutineScope()
 
@@ -277,6 +300,120 @@ fun VaultListScreen(
                                         )
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Compact quick-action chips: PDF, Scan, Trash
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { pdfPickerLauncher.launch(arrayOf("application/pdf")) }
+                                .testTag("open_pdf_picker_chip"),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PictureAsPdf,
+                                    contentDescription = stringResource(R.string.cd_add_pdf),
+                                    tint = RoseError,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.pdf_badge_label),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.6.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { viewModel.navigateTo(VaultViewModel.Screen.DocumentScanner) }
+                                .testTag("open_scanner_chip"),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DocumentScanner,
+                                    contentDescription = stringResource(R.string.scanner_title),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.scanner_chip_label),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.4.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { viewModel.navigateTo(VaultViewModel.Screen.Trash) }
+                                .testTag("open_trash_chip"),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteOutline,
+                                    contentDescription = stringResource(R.string.trash_title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = if (trashCount > 0) {
+                                        "${stringResource(R.string.trash_title)} ($trashCount)"
+                                    } else {
+                                        stringResource(R.string.trash_title)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.4.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
                         }
                     }
@@ -459,6 +596,28 @@ fun VaultListScreen(
                 }
 
 
+                // Saved PDFs Section (shown only when user has imported at least one PDF)
+                if (allPdfs.isNotEmpty()) {
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.pdf_section_count, allPdfs.size),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        )
+                    }
+
+                    items(allPdfs, key = { "pdf_${it.id}" }) { pdfItem ->
+                        PdfCardItem(
+                            pdfItem = pdfItem,
+                            onClick = { viewModel.navigateTo(VaultViewModel.Screen.PdfAnnotator(pdfItem.id)) },
+                            onDelete = { pdfToDelete = pdfItem }
+                        )
+                    }
+                }
+
                 // Recent notes overview (if any notes exist)
                 if (allNotes.isNotEmpty()) {
                     item {
@@ -493,6 +652,10 @@ fun VaultListScreen(
             // ==========================================
             val currentFolder = selectedFolder!!
             val folderNotes = notes.filter { it.folder.equals(currentFolder, ignoreCase = true) }
+            val folderPdfs = allPdfs.filter {
+                it.folder.equals(currentFolder, ignoreCase = true) &&
+                        (searchQuery.isBlank() || it.title.contains(searchQuery, ignoreCase = true))
+            }
 
             LazyColumn(
                 modifier = Modifier
@@ -555,6 +718,39 @@ fun VaultListScreen(
                                 }
                             }
                         }
+
+                        // Compact PDF button inside folder header as well
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { pdfPickerLauncher.launch(arrayOf("application/pdf")) }
+                                .testTag("folder_open_pdf_picker_chip"),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.PictureAsPdf,
+                                    contentDescription = stringResource(R.string.cd_add_pdf),
+                                    tint = RoseError,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.pdf_badge_label),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -588,8 +784,19 @@ fun VaultListScreen(
                     )
                 }
 
+                // Folder PDFs List
+                if (folderPdfs.isNotEmpty()) {
+                    items(folderPdfs, key = { "folder_pdf_${it.id}" }) { pdfItem ->
+                        PdfCardItem(
+                            pdfItem = pdfItem,
+                            onClick = { viewModel.navigateTo(VaultViewModel.Screen.PdfAnnotator(pdfItem.id)) },
+                            onDelete = { pdfToDelete = pdfItem }
+                        )
+                    }
+                }
+
                 // Notes List
-                if (folderNotes.isEmpty()) {
+                if (folderNotes.isEmpty() && folderPdfs.isEmpty()) {
                     item {
                         Column(
                             modifier = Modifier
@@ -809,6 +1016,140 @@ fun VaultListScreen(
                 }
             }
         )
+    }
+
+    // Dialog to Delete PDF Document
+    if (pdfToDelete != null) {
+        val targetPdf = pdfToDelete!!
+        AlertDialog(
+            onDismissRequest = { pdfToDelete = null },
+            title = {
+                Text(
+                    text = stringResource(R.string.pdf_delete_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.pdf_delete_message, targetPdf.title),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val id = targetPdf.id
+                        pdfToDelete = null
+                        viewModel.deletePdf(id)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RoseError),
+                    modifier = Modifier.testTag("confirm_delete_pdf_btn")
+                ) {
+                    Text(stringResource(R.string.action_delete), color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pdfToDelete = null }) {
+                    Text(stringResource(R.string.action_cancel), color = TextSecondaryMuted)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun PdfCardItem(
+    pdfItem: PdfDocumentItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .testTag("pdf_card_${pdfItem.id.take(6)}"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(RoseError.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PictureAsPdf,
+                        contentDescription = stringResource(R.string.pdf_badge_label),
+                        tint = RoseError,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = pdfItem.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pdf_pages_meta, pdfItem.pageCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (pdfItem.hasAnnotations) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = FolderAmber.copy(alpha = 0.18f)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.pdf_annotated_badge),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = FolderAmber,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.testTag("delete_pdf_${pdfItem.id.take(6)}")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.pdf_delete_title),
+                    tint = RoseError.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 

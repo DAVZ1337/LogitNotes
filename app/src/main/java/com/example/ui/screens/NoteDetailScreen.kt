@@ -1,11 +1,14 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -23,51 +26,48 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.CheckBox
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatColorFill
+import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.HorizontalRule
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Title
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -80,10 +80,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -92,15 +95,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.model.NoteAttachment
 import com.example.ui.VaultViewModel
@@ -109,6 +126,9 @@ import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.RoseError
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -126,9 +146,21 @@ fun NoteDetailScreen(
     val attachments by viewModel.noteAttachments.collectAsState()
 
     val isSaving by viewModel.isSaving.collectAsState()
+    val isExporting by viewModel.isExporting.collectAsState()
     val lastSavedTime by viewModel.lastSavedTime.collectAsState()
+    val currentNoteHasCanvas by viewModel.currentNoteHasCanvas.collectAsState()
 
     var textFieldValue by remember { mutableStateOf(TextFieldValue(content, TextRange(content.length))) }
+    val undoStack = remember { mutableStateListOf<String>() }
+    val redoStack = remember { mutableStateListOf<String>() }
+
+    fun pushUndoSnapshot(snapshot: String) {
+        if (undoStack.lastOrNull() != snapshot) {
+            if (undoStack.size >= 40) undoStack.removeAt(0)
+            undoStack.add(snapshot)
+            redoStack.clear()
+        }
+    }
 
     // Keep textFieldValue updated when note content changes externally
     LaunchedEffect(content) {
@@ -172,6 +204,8 @@ fun NoteDetailScreen(
     var newTagInput by remember { mutableStateOf("") }
     var showFolderDialog by remember { mutableStateOf(false) }
     var newFolderInput by remember { mutableStateOf(folder) }
+    var showExportMenu by remember { mutableStateOf(false) }
+    var fullscreenImage by remember { mutableStateOf<Pair<ByteArray, String>?>(null) }
 
     var isBoldActive by remember { mutableStateOf(false) }
     var isItalicActive by remember { mutableStateOf(false) }
@@ -366,6 +400,7 @@ fun NoteDetailScreen(
 
     fun insertDivider() {
         val text = textFieldValue.text
+        pushUndoSnapshot(text)
         val cursor = textFieldValue.selection.start
         val prefix = if (cursor > 0 && !text.substring(0, cursor).endsWith("\n")) "\n\n" else "\n"
         val toInsert = "${prefix}---\n\n"
@@ -373,6 +408,60 @@ fun NoteDetailScreen(
         val newCursor = cursor + toInsert.length
         textFieldValue = TextFieldValue(newText, TextRange(newCursor))
         viewModel.updateNoteContent(newText)
+    }
+
+    fun wrapSelection(marker: String) {
+        val text = textFieldValue.text
+        pushUndoSnapshot(text)
+        val selection = textFieldValue.selection
+        if (!selection.collapsed) {
+            val start = minOf(selection.start, selection.end)
+            val end = maxOf(selection.start, selection.end)
+            val selected = text.substring(start, end)
+            val mLen = marker.length
+            val newText: String
+            val newSelection: TextRange
+            if (selected.startsWith(marker) && selected.endsWith(marker) && selected.length >= mLen * 2) {
+                val unwrapped = selected.substring(mLen, selected.length - mLen)
+                newText = text.substring(0, start) + unwrapped + text.substring(end)
+                newSelection = TextRange(start, start + unwrapped.length)
+            } else {
+                newText = text.substring(0, start) + marker + selected + marker + text.substring(end)
+                newSelection = TextRange(start + mLen, end + mLen)
+            }
+            textFieldValue = TextFieldValue(newText, newSelection)
+            viewModel.updateNoteContent(newText)
+        } else {
+            val cursor = selection.start
+            val newText = text.substring(0, cursor) + marker + marker + text.substring(cursor)
+            textFieldValue = TextFieldValue(newText, TextRange(cursor + marker.length))
+            viewModel.updateNoteContent(newText)
+        }
+    }
+
+    fun insertLinkTemplate() {
+        val text = textFieldValue.text
+        pushUndoSnapshot(text)
+        val selection = textFieldValue.selection
+        val start = minOf(selection.start, selection.end)
+        val end = maxOf(selection.start, selection.end)
+        val label = if (!selection.collapsed) text.substring(start, end) else "link"
+        val inserted = "[$label](https://)"
+        val newText = text.substring(0, start) + inserted + text.substring(end)
+        textFieldValue = TextFieldValue(newText, TextRange(start + label.length + 3, start + inserted.length - 1))
+        viewModel.updateNoteContent(newText)
+    }
+
+    fun insertImageEmbed(attachmentId: String) {
+        val text = textFieldValue.text
+        pushUndoSnapshot(text)
+        val cursor = textFieldValue.selection.start.coerceIn(0, text.length)
+        val prefix = if (cursor > 0 && !text.substring(0, cursor).endsWith("\n")) "\n\n" else "\n"
+        val embed = "${prefix}![image](attachment://$attachmentId)\n\n"
+        val newText = text.substring(0, cursor) + embed + text.substring(cursor)
+        textFieldValue = TextFieldValue(newText, TextRange(cursor + embed.length))
+        viewModel.updateNoteContent(newText)
+        viewModel.saveCurrentNote()
     }
 
     // Live Visual Markdown Transformation for instant rich rendering inside the editor
@@ -460,17 +549,68 @@ fun NoteDetailScreen(
                 )
             }
 
+            // 5. Strikethrough: ~~text~~
+            val strikeRegex = Regex("""~~(.+?)~~""")
+            strikeRegex.findAll(raw).forEach { match ->
+                val range = match.range
+                builder.addStyle(
+                    SpanStyle(color = syntaxFaintColor, fontSize = 11.sp),
+                    range.first, range.first + 2
+                )
+                builder.addStyle(
+                    SpanStyle(textDecoration = TextDecoration.LineThrough),
+                    range.first + 2, range.last - 1
+                )
+                builder.addStyle(
+                    SpanStyle(color = syntaxFaintColor, fontSize = 11.sp),
+                    range.last - 1, range.last + 1
+                )
+            }
+
+            // 6. Highlight: ==text==
+            val highlightRegex = Regex("""==(.+?)==""")
+            highlightRegex.findAll(raw).forEach { match ->
+                val range = match.range
+                builder.addStyle(
+                    SpanStyle(color = syntaxFaintColor, fontSize = 11.sp),
+                    range.first, range.first + 2
+                )
+                builder.addStyle(
+                    SpanStyle(background = Color(0xCCFEF08A), color = Color(0xFF1E1E1C)),
+                    range.first + 2, range.last - 1
+                )
+                builder.addStyle(
+                    SpanStyle(color = syntaxFaintColor, fontSize = 11.sp),
+                    range.last - 1, range.last + 1
+                )
+            }
+
             TransformedText(builder.toAnnotatedString(), OffsetMapping.Identity)
         }
     }
 
-    // Android Photo Picker for zero-permission image attachments
+    // Save PDF to device launcher (zero broad storage permissions)
+    val savePdfDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.writePendingPdfToUri(context, uri)
+        } else {
+            viewModel.clearPendingPdfSave()
+        }
+    }
+
+    // Android Photo Picker for zero-permission inline image attachments
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
             val fileName = "${context.getString(R.string.attachment_default_prefix, System.currentTimeMillis())}.jpg"
-            viewModel.addAttachmentFromUri(uri, fileName)
+            viewModel.addAttachmentFromUri(uri, fileName) { savedAtt ->
+                if (savedAtt.mimeType.startsWith("image/")) {
+                    insertImageEmbed(savedAtt.id)
+                }
+            }
         }
     }
 
@@ -588,16 +728,61 @@ fun NoteDetailScreen(
                         )
                     }
 
-                    // Export as Markdown
-                    IconButton(
-                        onClick = { viewModel.exportCurrentNoteAsMarkdown(context) },
-                        modifier = Modifier.testTag("export_note_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = stringResource(R.string.cd_export_markdown),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    // Export Menu (PDF Share, Save PDF to Device, Markdown)
+                    Box {
+                        IconButton(
+                            onClick = { showExportMenu = true },
+                            enabled = !isExporting,
+                            modifier = Modifier.testTag("export_note_button")
+                        ) {
+                            if (isExporting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = stringResource(R.string.export_menu_title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = showExportMenu,
+                            onDismissRequest = { showExportMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_note_pdf_share)) },
+                                leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = RoseError) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.exportCurrentNoteAsPdf(context, saveToDevice = false)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_note_pdf_save)) },
+                                leadingIcon = { Icon(Icons.Default.Save, contentDescription = null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.exportCurrentNoteAsPdf(
+                                        context = context,
+                                        saveToDevice = true,
+                                        onReadyToSave = { _, suggestedName ->
+                                            savePdfDocumentLauncher.launch(suggestedName)
+                                        }
+                                    )
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.cd_export_markdown)) },
+                                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.exportCurrentNoteAsMarkdown(context)
+                                }
+                            )
+                        }
                     }
 
                     // Toggle Pin
@@ -666,15 +851,49 @@ fun NoteDetailScreen(
                     }
                 }
 
-                // Add Attachment Shortcut
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // Add Canvas / Image / Attachment Shortcuts
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                viewModel.ensureNoteIdForCanvas { noteId ->
+                                    viewModel.navigateTo(VaultViewModel.Screen.InfiniteCanvas(noteId))
+                                }
+                            }
+                            .testTag("open_infinite_canvas_button"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Draw,
+                                contentDescription = stringResource(R.string.canvas_open_label),
+                                tint = EmeraldLight,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.canvas_short_label),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
                         },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.testTag("attach_image_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Image,
@@ -686,8 +905,7 @@ fun NoteDetailScreen(
                     IconButton(
                         onClick = {
                             documentPickerLauncher.launch(arrayOf("*/*"))
-                        },
-                        modifier = Modifier.size(36.dp)
+                        }
                     ) {
                         Icon(
                             imageVector = Icons.Default.AttachFile,
@@ -817,14 +1035,64 @@ fun NoteDetailScreen(
                 MarkdownToolbar(
                     isBoldActive = isCursorInBold,
                     isItalicActive = isCursorInItalic,
-                    onToggleBold = { toggleBold() },
-                    onToggleItalic = { toggleItalic() },
-                    onToggleHeading = { cycleHeading() },
-                    onToggleChecklist = { toggleLinePrefix("- [ ] ") },
-                    onToggleBulletList = { toggleLinePrefix("- ") },
-                    onToggleNumberedList = { toggleLinePrefix("1. ") },
-                    onToggleQuote = { toggleLinePrefix("> ") },
-                    onToggleCode = { toggleCode() },
+                    canUndo = undoStack.isNotEmpty(),
+                    canRedo = redoStack.isNotEmpty(),
+                    onUndo = {
+                        if (undoStack.isNotEmpty()) {
+                            redoStack.add(textFieldValue.text)
+                            val prev = undoStack.removeAt(undoStack.lastIndex)
+                            textFieldValue = TextFieldValue(prev, TextRange(prev.length))
+                            viewModel.updateNoteContent(prev)
+                        }
+                    },
+                    onRedo = {
+                        if (redoStack.isNotEmpty()) {
+                            undoStack.add(textFieldValue.text)
+                            val next = redoStack.removeAt(redoStack.lastIndex)
+                            textFieldValue = TextFieldValue(next, TextRange(next.length))
+                            viewModel.updateNoteContent(next)
+                        }
+                    },
+                    onToggleBold = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleBold()
+                    },
+                    onToggleItalic = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleItalic()
+                    },
+                    onToggleStrikethrough = { wrapSelection("~~") },
+                    onToggleHighlight = { wrapSelection("==") },
+                    onToggleHeading = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        cycleHeading()
+                    },
+                    onToggleChecklist = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleLinePrefix("- [ ] ")
+                    },
+                    onToggleBulletList = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleLinePrefix("- ")
+                    },
+                    onToggleNumberedList = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleLinePrefix("1. ")
+                    },
+                    onToggleQuote = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleLinePrefix("> ")
+                    },
+                    onToggleCode = {
+                        pushUndoSnapshot(textFieldValue.text)
+                        toggleCode()
+                    },
+                    onInsertLink = { insertLinkTemplate() },
+                    onInsertImage = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
                     onInsertDivider = { insertDivider() }
                 )
             }
@@ -847,15 +1115,30 @@ fun NoteDetailScreen(
                             markdownText = content,
                             onCheckboxToggle = { lineIdx, isChecked ->
                                 viewModel.toggleChecklistLine(lineIdx, isChecked)
-                            }
+                            },
+                            imageLoader = { attId -> viewModel.loadDecryptedAttachmentBytes(attId) },
+                            onImageClick = { bytes, caption -> fullscreenImage = bytes to caption }
                         )
+
+                        // Infinite Canvas Card when a drawing exists
+                        if (currentNoteHasCanvas) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            CanvasPreviewCard(
+                                onClick = {
+                                    viewModel.ensureNoteIdForCanvas { noteId ->
+                                        viewModel.navigateTo(VaultViewModel.Screen.InfiniteCanvas(noteId))
+                                    }
+                                }
+                            )
+                        }
 
                         // Attachments Gallery in Preview
                         if (attachments.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(20.dp))
                             AttachmentsSection(
                                 attachments = attachments,
-                                viewModel = viewModel
+                                viewModel = viewModel,
+                                onOpenImage = { bytes, name -> fullscreenImage = bytes to name }
                             )
                         }
                     }
@@ -868,9 +1151,12 @@ fun NoteDetailScreen(
                     ) {
                         BasicTextField(
                             value = textFieldValue,
-                            onValueChange = {
-                                textFieldValue = it
-                                viewModel.updateNoteContent(it.text)
+                            onValueChange = { newVal ->
+                                if (newVal.text != textFieldValue.text && (newVal.text.length - textFieldValue.text.length).let { it < -1 || it > 1 }) {
+                                    pushUndoSnapshot(textFieldValue.text)
+                                }
+                                textFieldValue = newVal
+                                viewModel.updateNoteContent(newVal.text)
                             },
                             visualTransformation = markdownVisualTransformation,
                             textStyle = TextStyle(
@@ -904,10 +1190,22 @@ fun NoteDetailScreen(
                                 .testTag("note_content_input")
                         )
 
+                        if (currentNoteHasCanvas) {
+                            CanvasPreviewCard(
+                                onClick = {
+                                    viewModel.ensureNoteIdForCanvas { noteId ->
+                                        viewModel.navigateTo(VaultViewModel.Screen.InfiniteCanvas(noteId))
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
+
                         if (attachments.isNotEmpty()) {
                             AttachmentsSection(
                                 attachments = attachments,
-                                viewModel = viewModel
+                                viewModel = viewModel,
+                                onOpenImage = { bytes, name -> fullscreenImage = bytes to name }
                             )
                         }
                     }
@@ -1016,20 +1314,115 @@ fun NoteDetailScreen(
             }
         )
     }
+    // Fullscreen image viewer dialog
+    fullscreenImage?.let { (bytes, label) ->
+        val bmp = remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+        Dialog(
+            onDismissRequest = { fullscreenImage = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.94f))
+                    .clickable { fullscreenImage = null }
+            ) {
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = label,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { fullscreenImage = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 40.dp, end = 16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                        tint = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CanvasPreviewCard(onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .testTag("note_canvas_preview_card"),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Draw,
+                    contentDescription = null,
+                    tint = EmeraldPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.canvas_card_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.canvas_card_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
 }
 
 @Composable
 private fun MarkdownToolbar(
     isBoldActive: Boolean,
     isItalicActive: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onToggleBold: () -> Unit,
     onToggleItalic: () -> Unit,
+    onToggleStrikethrough: () -> Unit,
+    onToggleHighlight: () -> Unit,
     onToggleHeading: () -> Unit,
     onToggleChecklist: () -> Unit,
     onToggleBulletList: () -> Unit,
     onToggleNumberedList: () -> Unit,
     onToggleQuote: () -> Unit,
     onToggleCode: () -> Unit,
+    onInsertLink: () -> Unit,
+    onInsertImage: () -> Unit,
     onInsertDivider: () -> Unit
 ) {
     Surface(
@@ -1038,7 +1431,7 @@ private fun MarkdownToolbar(
             .padding(horizontal = 12.dp, vertical = 4.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
         )
@@ -1047,69 +1440,84 @@ private fun MarkdownToolbar(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 1. Negrita (Bold)
+            ToolbarIconButton(
+                icon = Icons.AutoMirrored.Filled.Undo,
+                label = stringResource(R.string.toolbar_undo),
+                enabled = canUndo,
+                onClick = onUndo
+            )
+            ToolbarIconButton(
+                icon = Icons.AutoMirrored.Filled.Redo,
+                label = stringResource(R.string.toolbar_redo),
+                enabled = canRedo,
+                onClick = onRedo
+            )
             ToolbarIconButton(
                 icon = Icons.Default.FormatBold,
                 label = stringResource(R.string.toolbar_bold),
                 isActive = isBoldActive,
                 onClick = onToggleBold
             )
-
-            // 2. Cursiva (Italic)
             ToolbarIconButton(
                 icon = Icons.Default.FormatItalic,
                 label = stringResource(R.string.toolbar_italic),
                 isActive = isItalicActive,
                 onClick = onToggleItalic
             )
-
-            // 3. Encabezado / Título (H)
+            ToolbarIconButton(
+                icon = Icons.Default.FormatStrikethrough,
+                label = stringResource(R.string.toolbar_strikethrough),
+                onClick = onToggleStrikethrough
+            )
+            ToolbarIconButton(
+                icon = Icons.Default.FormatColorFill,
+                label = stringResource(R.string.toolbar_highlight),
+                onClick = onToggleHighlight
+            )
             ToolbarIconButton(
                 icon = Icons.Default.Title,
                 label = stringResource(R.string.toolbar_heading),
                 onClick = onToggleHeading
             )
-
-            // 4. Lista de tareas (Checklist)
             ToolbarIconButton(
                 icon = Icons.Default.CheckBox,
                 label = stringResource(R.string.toolbar_checklist),
                 onClick = onToggleChecklist
             )
-
-            // 5. Lista con viñetas
             ToolbarIconButton(
                 icon = Icons.AutoMirrored.Filled.FormatListBulleted,
                 label = stringResource(R.string.toolbar_bullet_list),
                 onClick = onToggleBulletList
             )
-
-            // 6. Lista numerada
             ToolbarIconButton(
                 icon = Icons.Default.FormatListNumbered,
                 label = stringResource(R.string.toolbar_numbered_list),
                 onClick = onToggleNumberedList
             )
-
-            // 7. Cita
             ToolbarIconButton(
                 icon = Icons.Default.FormatQuote,
                 label = stringResource(R.string.toolbar_quote),
                 onClick = onToggleQuote
             )
-
-            // 8. Código
             ToolbarIconButton(
                 icon = Icons.Default.Code,
                 label = stringResource(R.string.toolbar_code),
                 onClick = onToggleCode
             )
-
-            // 9. Línea divisoria
+            ToolbarIconButton(
+                icon = Icons.Default.Link,
+                label = stringResource(R.string.toolbar_link),
+                onClick = onInsertLink
+            )
+            ToolbarIconButton(
+                icon = Icons.Default.Image,
+                label = stringResource(R.string.toolbar_insert_image),
+                onClick = onInsertImage
+            )
             ToolbarIconButton(
                 icon = Icons.Default.HorizontalRule,
                 label = stringResource(R.string.toolbar_divider),
@@ -1124,18 +1532,20 @@ private fun ToolbarIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     isActive: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Surface(
         modifier = Modifier
+            .minimumInteractiveComponentSize()
             .size(38.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(8.dp),
         color = if (isActive) com.example.ui.theme.TextPrimaryDark else MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
+        border = BorderStroke(
             1.dp,
-            if (isActive) com.example.ui.theme.EmeraldPrimary else com.example.ui.theme.BorderSubtleWarm
+            if (isActive) EmeraldPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
         )
     ) {
         Box(
@@ -1145,7 +1555,11 @@ private fun ToolbarIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (isActive) com.example.ui.theme.EmeraldLight else MaterialTheme.colorScheme.onSurface,
+                tint = when {
+                    !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    isActive -> EmeraldLight
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1155,7 +1569,8 @@ private fun ToolbarIconButton(
 @Composable
 private fun AttachmentsSection(
     attachments: List<NoteAttachment>,
-    viewModel: VaultViewModel
+    viewModel: VaultViewModel,
+    onOpenImage: (ByteArray, String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1183,15 +1598,43 @@ private fun AttachmentsSection(
         Spacer(modifier = Modifier.height(8.dp))
 
         attachments.forEach { att ->
+            val isImage = att.mimeType.startsWith("image/")
+            var imageBytes by remember(att.id) { mutableStateOf<ByteArray?>(null) }
+            var thumbBitmap by remember(att.id) { mutableStateOf<Bitmap?>(null) }
+
+            if (isImage) {
+                LaunchedEffect(att.id) {
+                    val result = withContext(Dispatchers.IO) {
+                        val raw = viewModel.loadDecryptedAttachmentBytesSync(att) ?: return@withContext null
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+                        var sample = 1
+                        while (bounds.outWidth / sample > 240 || bounds.outHeight / sample > 240) {
+                            sample *= 2
+                        }
+                        val bmp = BitmapFactory.decodeByteArray(
+                            raw, 0, raw.size,
+                            BitmapFactory.Options().apply { inSampleSize = sample }
+                        )
+                        if (bmp != null) Pair(raw, bmp) else null
+                    }
+                    imageBytes = result?.first
+                    thumbBitmap = result?.second
+                }
+            }
+
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                shape = RoundedCornerShape(10.dp),
+                    .padding(vertical = 4.dp)
+                    .clickable(enabled = isImage && imageBytes != null) {
+                        imageBytes?.let { onOpenImage(it, att.fileName) }
+                    },
+                shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
             ) {
                 Row(
                     modifier = Modifier
@@ -1204,21 +1647,32 @@ private fun AttachmentsSection(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF064E3B)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (att.mimeType.startsWith("image/")) Icons.Default.Image else Icons.Default.AttachFile,
-                                contentDescription = null,
-                                tint = EmeraldLight,
-                                modifier = Modifier.size(20.dp)
+                        if (thumbBitmap != null) {
+                            Image(
+                                bitmap = thumbBitmap!!.asImageBitmap(),
+                                contentDescription = att.fileName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(8.dp))
                             )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF064E3B)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isImage) Icons.Default.Image else Icons.Default.AttachFile,
+                                    contentDescription = null,
+                                    tint = EmeraldLight,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
                                 text = att.fileName,
@@ -1227,7 +1681,7 @@ private fun AttachmentsSection(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = stringResource(R.string.attachment_encrypted_info, att.sizeBytes / 1024),
+                                text = stringResource(R.string.attachment_encrypted_info, (att.sizeBytes / 1024).coerceAtLeast(1)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1235,13 +1689,12 @@ private fun AttachmentsSection(
                     }
 
                     IconButton(
-                        onClick = { viewModel.deleteAttachment(att.id) },
-                        modifier = Modifier.size(32.dp)
+                        onClick = { viewModel.deleteAttachment(att.id) }
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = stringResource(R.string.cd_delete_attachment),
-                            tint = RoseError.copy(alpha = 0.7f),
+                            tint = RoseError.copy(alpha = 0.75f),
                             modifier = Modifier.size(18.dp)
                         )
                     }

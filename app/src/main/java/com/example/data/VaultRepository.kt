@@ -220,13 +220,65 @@ class VaultRepository(
         dao.insertOrUpdateNote(entity.copy(isPinned = !isPinned, updatedAt = System.currentTimeMillis()))
     }
 
-    suspend fun deleteNote(noteId: String) = withContext(Dispatchers.IO) {
+    fun getTrashedNotesFlow(): Flow<List<Note>> {
+        return dao.getTrashedNotesFlow().map { entities ->
+            if (!cryptoManager.isUnlocked) {
+                emptyList()
+            } else {
+                entities.mapNotNull { entity ->
+                    try {
+                        val title = cryptoManager.decryptString(entity.encryptedTitle)
+                        val content = cryptoManager.decryptString(entity.encryptedContent)
+                        val tags = if (entity.tagsCsv.isNotBlank()) {
+                            entity.tagsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        } else emptyList()
+                        Note(
+                            id = entity.id,
+                            title = title,
+                            content = content,
+                            folder = entity.folder,
+                            tags = tags,
+                            createdAt = entity.createdAt,
+                            updatedAt = entity.updatedAt,
+                            isPinned = false,
+                            isArchived = true
+                        )
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        null
+                    }
+                }
+            }
+        }.flowOn(Dispatchers.IO)
+    }
+
+    suspend fun deleteNote(noteId: String) = moveNoteToTrash(noteId)
+
+    suspend fun moveNoteToTrash(noteId: String) = withContext(Dispatchers.IO) {
+        deletedNoteIds.add(noteId)
+        decryptedNotesCache.remove(noteId)
+        dao.moveNoteToTrash(noteId, System.currentTimeMillis())
+    }
+
+    suspend fun restoreNoteFromTrash(noteId: String) = withContext(Dispatchers.IO) {
+        deletedNoteIds.remove(noteId)
+        decryptedNotesCache.remove(noteId)
+        dao.restoreNoteFromTrash(noteId, System.currentTimeMillis())
+    }
+
+    suspend fun permanentlyDeleteNote(noteId: String) = withContext(Dispatchers.IO) {
         deletedNoteIds.add(noteId)
         decryptedNotesCache.remove(noteId)
         val entity = dao.getNoteById(noteId)
         val folder = entity?.folder
         val title = entity?.let {
             try { cryptoManager.decryptString(it.encryptedTitle) } catch (_: Exception) { null }
+        }
+        val attachments = dao.getAttachmentsForNote(noteId)
+        attachments.forEach { att ->
+            try {
+                File(fileManager.vaultDir, att.localRelativePath).delete()
+            } catch (_: Exception) {}
         }
         if (entity != null) {
             dao.deleteNote(entity)
@@ -235,6 +287,75 @@ class VaultRepository(
         dao.deleteAllAttachmentsForNote(noteId)
         fileManager.deleteNoteMarkdownFile(noteId, folder, title)
         fileManager.deleteEncryptedNoteFile(noteId, folder ?: "")
+    }
+
+    suspend fun emptyNotesTrash() = withContext(Dispatchers.IO) {
+        val trashed = dao.getTrashedNotesSnapshot()
+        for (entity in trashed) {
+            permanentlyDeleteNote(entity.id)
+        }
+    }
+
+    suspend fun getDecryptedAttachmentBytesById(attachmentId: String): ByteArray? = withContext(Dispatchers.IO) {
+        if (!cryptoManager.isUnlocked) return@withContext null
+        val all = dao.getAllAttachments()
+        val match = all.firstOrNull { it.id == attachmentId } ?: return@withContext null
+        val attachment = NoteAttachment(
+            id = match.id,
+            noteId = match.noteId,
+            fileName = match.fileName,
+            mimeType = match.mimeType,
+            sizeBytes = match.sizeBytes,
+            localRelativePath = match.localRelativePath,
+            createdAt = match.createdAt
+        )
+        fileManager.getDecryptedAttachmentBytes(attachment)
+    }
+
+    suspend fun getNoteAttachmentsSnapshot(noteId: String): List<NoteAttachment> = withContext(Dispatchers.IO) {
+        dao.getAttachmentsForNote(noteId).map {
+            NoteAttachment(
+                id = it.id,
+                noteId = it.noteId,
+                fileName = it.fileName,
+                mimeType = it.mimeType,
+                sizeBytes = it.sizeBytes,
+                localRelativePath = it.localRelativePath,
+                createdAt = it.createdAt
+            )
+        }
+    }
+
+    suspend fun reEncryptAllData(
+        oldDecryptString: (String) -> String,
+        newEncryptString: (String) -> String,
+        oldDecryptBytes: (ByteArray) -> ByteArray,
+        newEncryptBytes: (ByteArray) -> ByteArray
+    ) = withContext(Dispatchers.IO) {
+        val allNotes = dao.getAllNotesSnapshot()
+        for (entity in allNotes) {
+            val plainTitle = oldDecryptString(entity.encryptedTitle)
+            val plainContent = oldDecryptString(entity.encryptedContent)
+            val newEncTitle = newEncryptString(plainTitle)
+            val newEncContent = newEncryptString(plainContent)
+            dao.insertOrUpdateNote(
+                entity.copy(
+                    encryptedTitle = newEncTitle,
+                    encryptedContent = newEncContent
+                )
+            )
+            fileManager.writeEncryptedNoteFile(entity.id, entity.folder, "$newEncTitle\n$newEncContent")
+        }
+
+        val allAttachments = dao.getAllAttachments()
+        for (att in allAttachments) {
+            val attFile = File(fileManager.vaultDir, att.localRelativePath)
+            if (attFile.exists() && attFile.isFile) {
+                val plainBytes = oldDecryptBytes(attFile.readBytes())
+                attFile.writeBytes(newEncryptBytes(plainBytes))
+            }
+        }
+        decryptedNotesCache.clear()
     }
 
     suspend fun renameFolder(oldFolder: String, newFolder: String) = withContext(Dispatchers.IO) {
@@ -324,7 +445,7 @@ class VaultRepository(
 
     // Vault Stats
     suspend fun getVaultStats(): VaultStats = withContext(Dispatchers.IO) {
-        val notes = dao.getAllNotesSnapshot()
+        val notes = dao.getAllNotesSnapshot().filter { !it.isArchived }
         val attachments = dao.getAllAttachments()
         val folders = notes.map { it.folder }.distinct()
         val tags = notes.flatMap { it.tagsCsv.split(",") }.filter { it.isNotBlank() }.distinct()

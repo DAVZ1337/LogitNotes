@@ -8,11 +8,17 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
+import com.example.data.CanvasStorageManager
+import com.example.data.NotePdfExporter
+import com.example.data.PdfStorageManager
 import com.example.data.VaultFileManager
 import com.example.data.VaultRepository
 import com.example.data.local.VaultDatabase
 import com.example.model.Note
 import com.example.model.NoteAttachment
+import com.example.model.NoteCanvasData
+import com.example.model.PdfDocumentItem
+import com.example.model.PdfStroke
 import com.example.model.VaultStats
 import com.example.security.BiometricHelper
 import com.example.security.CryptoManager
@@ -38,6 +44,20 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         cryptoManager = cryptoManager,
         fileManager = fileManager
     )
+    val pdfStorageManager = PdfStorageManager(
+        context = application,
+        cryptoManager = cryptoManager,
+        fileManager = fileManager
+    )
+    val canvasStorageManager = CanvasStorageManager(
+        context = application,
+        cryptoManager = cryptoManager,
+        fileManager = fileManager
+    )
+    val notePdfExporter = NotePdfExporter(
+        context = application,
+        fileManager = fileManager
+    )
 
     // Auth / Lock State
     private val _isVaultInitialized = MutableStateFlow(cryptoManager.isVaultInitialized)
@@ -56,6 +76,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     sealed interface Screen {
         object VaultList : Screen
         data class NoteDetail(val noteId: String?) : Screen
+        data class PdfAnnotator(val pdfId: String) : Screen
+        data class InfiniteCanvas(val noteId: String) : Screen
+        object DocumentScanner : Screen
+        object Trash : Screen
         object Settings : Screen
     }
 
@@ -187,8 +211,107 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
+    // PDF Documents State
+    private val _pdfDocuments = MutableStateFlow<List<PdfDocumentItem>>(emptyList())
+    val pdfDocuments: StateFlow<List<PdfDocumentItem>> = _pdfDocuments.asStateFlow()
+
+    private val _trashedPdfDocuments = MutableStateFlow<List<PdfDocumentItem>>(emptyList())
+    val trashedPdfDocuments: StateFlow<List<PdfDocumentItem>> = _trashedPdfDocuments.asStateFlow()
+
+    // Trashed Notes Flow
+    val trashedNotesFlow = repository.getTrashedNotesFlow()
+
+    // Current note canvas existence indicator
+    private val _currentNoteHasCanvas = MutableStateFlow(false)
+    val currentNoteHasCanvas: StateFlow<Boolean> = _currentNoteHasCanvas.asStateFlow()
+
+    // Security Settings State
+    private val _isScreenProtectionEnabled = MutableStateFlow(cryptoManager.isFlagSecureEnabled)
+    val isScreenProtectionEnabled: StateFlow<Boolean> = _isScreenProtectionEnabled.asStateFlow()
+
+    private val _autoLockTimeoutSeconds = MutableStateFlow(cryptoManager.autoLockTimeoutSeconds)
+    val autoLockTimeoutSeconds: StateFlow<Int> = _autoLockTimeoutSeconds.asStateFlow()
+
+    private val _isChangingPassword = MutableStateFlow(false)
+    val isChangingPassword: StateFlow<Boolean> = _isChangingPassword.asStateFlow()
+
+    private var lastBackgroundTimestampMs: Long = 0L
+
+    // Pending file for ActivityResultContracts.CreateDocument("application/pdf") save-to-device flow
+    private val _pendingPdfSaveFile = MutableStateFlow<File?>(null)
+    val pendingPdfSaveFile: StateFlow<File?> = _pendingPdfSaveFile.asStateFlow()
+
     init {
         refreshVaultStats()
+        if (cryptoManager.isUnlocked) {
+            refreshPdfList()
+        }
+    }
+
+    fun setScreenProtectionEnabled(enabled: Boolean) {
+        cryptoManager.isFlagSecureEnabled = enabled
+        _isScreenProtectionEnabled.value = enabled
+    }
+
+    fun setAutoLockTimeoutSeconds(seconds: Int) {
+        cryptoManager.autoLockTimeoutSeconds = seconds
+        _autoLockTimeoutSeconds.value = seconds
+    }
+
+    fun onAppBackgrounded() {
+        lastBackgroundTimestampMs = System.currentTimeMillis()
+    }
+
+    fun onAppForegrounded() {
+        if (!_isUnlocked.value) return
+        val timeoutSec = _autoLockTimeoutSeconds.value
+        if (timeoutSec < 0 || lastBackgroundTimestampMs == 0L) return
+        val elapsedMs = System.currentTimeMillis() - lastBackgroundTimestampMs
+        lastBackgroundTimestampMs = 0L
+        if (timeoutSec == 0 || elapsedMs >= timeoutSec * 1000L) {
+            lockVault()
+        }
+    }
+
+    fun changeMasterPassword(
+        currentPassword: String,
+        newPassword: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        viewModelScope.launch {
+            val locCtx = localizedContext()
+            if (newPassword.length < 4) {
+                onResult(false, locCtx.getString(R.string.error_master_password_length))
+                return@launch
+            }
+            _isChangingPassword.value = true
+            try {
+                val rotation = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    cryptoManager.beginPasswordChange(currentPassword, newPassword)
+                }
+                if (rotation == null) {
+                    onResult(false, locCtx.getString(R.string.error_wrong_password))
+                    return@launch
+                }
+                val oldDecStr: (String) -> String = { cryptoManager.decryptStringWithKey(it, rotation.oldKey) }
+                val newEncStr: (String) -> String = { cryptoManager.encryptStringWithKey(it, rotation.newKey) }
+                val oldDecBytes: (ByteArray) -> ByteArray = { cryptoManager.decryptBytesWithKey(it, rotation.oldKey) }
+                val newEncBytes: (ByteArray) -> ByteArray = { cryptoManager.encryptBytesWithKey(it, rotation.newKey) }
+
+                repository.reEncryptAllData(oldDecStr, newEncStr, oldDecBytes, newEncBytes)
+                pdfStorageManager.reEncryptAllPdfs(oldDecStr, newEncStr, oldDecBytes, newEncBytes)
+                canvasStorageManager.reEncryptAllCanvases(oldDecStr, newEncStr)
+                cryptoManager.commitPasswordChange(rotation)
+                refreshPdfList()
+                refreshVaultStats()
+                onResult(true, locCtx.getString(R.string.security_password_changed_ok))
+            } catch (e: Exception) {
+                e.printStackTrace()
+                onResult(false, locCtx.getString(R.string.security_password_change_error))
+            } finally {
+                _isChangingPassword.value = false
+            }
+        }
     }
 
     // Auth Actions
@@ -219,6 +342,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _isUnlocked.value = true
             _unlockError.value = null
             refreshVaultStats()
+            refreshPdfList()
         } else {
             _unlockError.value = localizedContext().getString(R.string.error_init_vault)
         }
@@ -243,6 +367,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _isUnlocked.value = true
             _unlockError.value = null
             refreshVaultStats()
+            refreshPdfList()
         } else {
             _unlockError.value = localizedContext().getString(R.string.error_wrong_password)
         }
@@ -254,6 +379,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _isUnlocked.value = true
             _unlockError.value = null
             refreshVaultStats()
+            refreshPdfList()
         } else {
             _unlockError.value = localizedContext().getString(R.string.error_biometric_auth)
         }
@@ -262,6 +388,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun lockVault() {
         cryptoManager.lockVault()
         repository.clearDecryptedCache()
+        pdfStorageManager.clearTempFiles()
+        _pdfDocuments.value = emptyList()
+        _trashedPdfDocuments.value = emptyList()
         _isUnlocked.value = false
         _currentScreen.value = Screen.VaultList
         _editingNoteId.value = null
@@ -310,6 +439,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSaving.value = true
             repository.renameFolder(cleanOld, cleanNew)
+            _pdfDocuments.value = pdfStorageManager.renameFolder(cleanOld, cleanNew)
 
             val currentCustom = _customFolders.value.filterNot { it.equals(cleanOld, ignoreCase = true) }.toMutableList()
             currentCustom.add(cleanNew)
@@ -375,7 +505,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _noteTags.value = _selectedTag.value?.let { listOf(it) } ?: emptyList()
             _noteIsPinned.value = false
             _noteAttachments.value = emptyList()
+            _currentNoteHasCanvas.value = false
         } else {
+            _currentNoteHasCanvas.value = canvasStorageManager.hasCanvas(noteId)
             loadNoteJob = viewModelScope.launch {
                 val note = repository.getDecryptedNoteById(noteId)
                 if (note != null) {
@@ -390,6 +522,22 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun ensureNoteIdForCanvas(onReady: (String) -> Unit) {
+        val existingId = _editingNoteId.value
+        if (existingId != null) {
+            viewModelScope.launch {
+                if (hasUnsavedChanges || (_noteTitle.value.isNotBlank() || _noteContent.value.isNotBlank())) {
+                    saveCurrentNote()
+                }
+                onReady(existingId)
+            }
+        }
+    }
+
+    fun refreshCurrentNoteCanvasFlag(noteId: String? = _editingNoteId.value) {
+        _currentNoteHasCanvas.value = noteId != null && canvasStorageManager.hasCanvas(noteId)
     }
 
     fun updateNoteTitle(title: String) {
@@ -553,8 +701,56 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Trash Actions
+    fun restoreNote(noteId: String) {
+        viewModelScope.launch {
+            repository.restoreNoteFromTrash(noteId)
+            refreshVaultStats()
+            _statusMessage.value = localizedContext().getString(R.string.trash_restored_ok)
+        }
+    }
+
+    fun permanentlyDeleteNote(noteId: String) {
+        viewModelScope.launch {
+            repository.permanentlyDeleteNote(noteId)
+            canvasStorageManager.deleteCanvas(noteId)
+            refreshVaultStats()
+            _statusMessage.value = localizedContext().getString(R.string.trash_deleted_permanently_ok)
+        }
+    }
+
+    fun restorePdf(pdfId: String) {
+        viewModelScope.launch {
+            pdfStorageManager.restorePdf(pdfId)
+            refreshPdfList()
+            _statusMessage.value = localizedContext().getString(R.string.trash_restored_ok)
+        }
+    }
+
+    fun permanentlyDeletePdf(pdfId: String) {
+        viewModelScope.launch {
+            pdfStorageManager.permanentlyDeletePdf(pdfId)
+            refreshPdfList()
+            _statusMessage.value = localizedContext().getString(R.string.trash_deleted_permanently_ok)
+        }
+    }
+
+    fun emptyTrash() {
+        viewModelScope.launch {
+            repository.emptyNotesTrash()
+            pdfStorageManager.emptyPdfTrash()
+            refreshPdfList()
+            refreshVaultStats()
+            _statusMessage.value = localizedContext().getString(R.string.trash_emptied_ok)
+        }
+    }
+
     // Attachments
-    fun addAttachmentFromUri(uri: Uri, fileName: String) {
+    fun addAttachmentFromUri(
+        uri: Uri,
+        fileName: String,
+        onAdded: ((NoteAttachment) -> Unit)? = null
+    ) {
         viewModelScope.launch {
             val noteId = _editingNoteId.value ?: run {
                 val newId = repository.saveNote(
@@ -571,8 +767,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             if (attachment != null) {
                 _noteAttachments.value = _noteAttachments.value + attachment
                 refreshVaultStats()
+                onAdded?.invoke(attachment)
             }
         }
+    }
+
+    suspend fun loadDecryptedAttachmentBytes(attachmentId: String): ByteArray? {
+        return repository.getDecryptedAttachmentBytesById(attachmentId)
+    }
+
+    fun loadDecryptedAttachmentBytesSync(attachment: NoteAttachment): ByteArray? {
+        return repository.getDecryptedAttachmentBytes(attachment)
     }
 
     fun addAttachmentFromBytes(bytes: ByteArray, fileName: String, mimeType: String) {
@@ -667,6 +872,200 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             e.printStackTrace()
             _statusMessage.value = localizedContext().getString(R.string.status_share_error, e.message ?: "")
+        }
+    }
+
+    fun exportCurrentNoteAsPdf(
+        context: Context,
+        saveToDevice: Boolean = false,
+        onReadyToSave: ((File, String) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            val locCtx = localizedContext()
+            _isExporting.value = true
+            try {
+                val currentNote = Note(
+                    id = _editingNoteId.value ?: "temp",
+                    title = _noteTitle.value.ifBlank { locCtx.getString(R.string.default_note_title) },
+                    content = _noteContent.value,
+                    folder = _noteFolder.value,
+                    tags = _noteTags.value,
+                    isPinned = _noteIsPinned.value
+                )
+                val exportedFile = notePdfExporter.exportNoteToPdf(
+                    note = currentNote,
+                    attachments = _noteAttachments.value,
+                    loadAttachmentBytes = { attId -> repository.getDecryptedAttachmentBytesById(attId) }
+                )
+                if (exportedFile != null) {
+                    if (saveToDevice && onReadyToSave != null) {
+                        _pendingPdfSaveFile.value = exportedFile
+                        onReadyToSave(exportedFile, exportedFile.name)
+                    } else {
+                        shareFile(context, exportedFile, "application/pdf", locCtx.getString(R.string.pdf_export_share))
+                    }
+                } else {
+                    _statusMessage.value = locCtx.getString(R.string.pdf_export_error)
+                }
+            } finally {
+                _isExporting.value = false
+            }
+        }
+    }
+
+    fun writePendingPdfToUri(context: Context, destinationUri: Uri) {
+        val srcFile = _pendingPdfSaveFile.value ?: return
+        viewModelScope.launch {
+            val locCtx = localizedContext()
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try {
+                    context.contentResolver.openOutputStream(destinationUri)?.use { out ->
+                        srcFile.inputStream().use { inp -> inp.copyTo(out) }
+                    }
+                    true
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    false
+                }
+            }
+            _pendingPdfSaveFile.value = null
+            _statusMessage.value = if (ok) {
+                locCtx.getString(R.string.pdf_saved_to_device_ok)
+            } else {
+                locCtx.getString(R.string.pdf_export_error)
+            }
+        }
+    }
+
+    fun clearPendingPdfSave() {
+        _pendingPdfSaveFile.value = null
+    }
+
+    // PDF Document Operations
+    fun refreshPdfList() {
+        viewModelScope.launch {
+            _pdfDocuments.value = pdfStorageManager.loadActivePdfList()
+            _trashedPdfDocuments.value = pdfStorageManager.loadTrashedPdfList()
+        }
+    }
+
+    fun importPdfAndOpen(uri: Uri) {
+        viewModelScope.launch {
+            val targetFolder = _selectedFolder.value ?: "General"
+            val imported = pdfStorageManager.importPdf(uri, targetFolder)
+            if (imported != null) {
+                refreshPdfList()
+                _currentScreen.value = Screen.PdfAnnotator(imported.id)
+                _statusMessage.value = localizedContext().getString(R.string.pdf_imported_ok)
+            } else {
+                _statusMessage.value = localizedContext().getString(R.string.pdf_import_error)
+            }
+        }
+    }
+
+    fun importScannedPdfAndOpen(pdfBytes: ByteArray, title: String) {
+        viewModelScope.launch {
+            val targetFolder = _selectedFolder.value ?: "General"
+            val imported = pdfStorageManager.importPdfBytes(pdfBytes, title, targetFolder)
+            if (imported != null) {
+                refreshPdfList()
+                _currentScreen.value = Screen.PdfAnnotator(imported.id)
+                _statusMessage.value = localizedContext().getString(R.string.scanner_saved_ok)
+            } else {
+                _statusMessage.value = localizedContext().getString(R.string.pdf_import_error)
+            }
+        }
+    }
+
+    suspend fun getDecryptedPdfFile(pdfId: String): File? {
+        return pdfStorageManager.getDecryptedTempPdf(pdfId)
+    }
+
+    suspend fun loadPdfAnnotations(pdfId: String): Map<Int, List<PdfStroke>> {
+        return pdfStorageManager.loadAnnotations(pdfId)
+    }
+
+    fun savePdfAnnotations(pdfId: String, annotations: Map<Int, List<PdfStroke>>) {
+        viewModelScope.launch {
+            pdfStorageManager.saveAnnotations(pdfId, annotations)
+            refreshPdfList()
+        }
+    }
+
+    fun renamePdf(pdfId: String, newTitle: String) {
+        viewModelScope.launch {
+            pdfStorageManager.renamePdf(pdfId, newTitle)
+            refreshPdfList()
+        }
+    }
+
+    fun deletePdf(pdfId: String) {
+        viewModelScope.launch {
+            pdfStorageManager.movePdfToTrash(pdfId)
+            refreshPdfList()
+            _statusMessage.value = localizedContext().getString(R.string.trash_moved_ok)
+        }
+    }
+
+    fun exportAnnotatedPdf(
+        context: Context,
+        pdfItem: PdfDocumentItem,
+        annotations: Map<Int, List<PdfStroke>>,
+        saveToDevice: Boolean = false,
+        onReadyToSave: ((File, String) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            val locCtx = localizedContext()
+            _isExporting.value = true
+            try {
+                val exportedFile = pdfStorageManager.exportAnnotatedPdf(pdfItem, annotations)
+                if (exportedFile != null) {
+                    if (saveToDevice && onReadyToSave != null) {
+                        _pendingPdfSaveFile.value = exportedFile
+                        onReadyToSave(exportedFile, exportedFile.name)
+                    } else {
+                        shareFile(context, exportedFile, "application/pdf", locCtx.getString(R.string.pdf_export_share))
+                    }
+                } else {
+                    _statusMessage.value = locCtx.getString(R.string.pdf_export_error)
+                }
+            } finally {
+                _isExporting.value = false
+            }
+        }
+    }
+
+    // Infinite Canvas Operations
+    suspend fun loadNoteCanvas(noteId: String): NoteCanvasData {
+        return canvasStorageManager.loadCanvas(noteId)
+    }
+
+    fun saveNoteCanvas(data: NoteCanvasData) {
+        viewModelScope.launch {
+            canvasStorageManager.saveCanvas(data)
+            refreshCurrentNoteCanvasFlag(data.noteId)
+        }
+    }
+
+    fun exportCanvas(context: Context, data: NoteCanvasData, title: String, asPdf: Boolean) {
+        viewModelScope.launch {
+            val locCtx = localizedContext()
+            _isExporting.value = true
+            try {
+                val outFile = if (asPdf) {
+                    canvasStorageManager.exportCanvasAsPdf(data, title)
+                } else {
+                    canvasStorageManager.exportCanvasAsPng(data, title)
+                }
+                if (outFile != null) {
+                    val mime = if (asPdf) "application/pdf" else "image/png"
+                    shareFile(context, outFile, mime, locCtx.getString(R.string.canvas_export_share))
+                } else {
+                    _statusMessage.value = locCtx.getString(R.string.canvas_export_empty)
+                }
+            } finally {
+                _isExporting.value = false
+            }
         }
     }
 

@@ -29,6 +29,21 @@ interface VaultDao {
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun deleteNoteById(id: String)
 
+    @Query("SELECT * FROM notes WHERE isArchived = 1 ORDER BY updatedAt DESC")
+    fun getTrashedNotesFlow(): Flow<List<NoteEntity>>
+
+    @Query("SELECT * FROM notes WHERE isArchived = 1")
+    suspend fun getTrashedNotesSnapshot(): List<NoteEntity>
+
+    @Query("UPDATE notes SET isArchived = 1, isPinned = 0, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun moveNoteToTrash(id: String, updatedAt: Long = System.currentTimeMillis())
+
+    @Query("UPDATE notes SET isArchived = 0, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun restoreNoteFromTrash(id: String, updatedAt: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM notes WHERE isArchived = 1")
+    suspend fun deleteAllTrashedNotes()
+
     @Query("SELECT DISTINCT folder FROM notes WHERE isArchived = 0")
     fun getAllFoldersFlow(): Flow<List<String>>
 

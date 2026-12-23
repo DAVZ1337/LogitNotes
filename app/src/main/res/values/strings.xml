@@ -205,4 +205,127 @@
     <string name="storage_desc_sandbox">Protected Internal Storage (%1$s)</string>
     <string name="storage_saf_fallback">File Explorer Folder</string>
     <string name="storage_saf_explorer">File Explorer (%1$s)</string>
+
+    <!-- PDF Viewer & Annotator -->
+    <string name="pdf_badge_label">PDF</string>
+    <string name="cd_add_pdf">Open PDF to draw</string>
+    <string name="pdf_section_count">PDFs (%1$d)</string>
+    <string name="pdf_pages_meta">%1$d pages</string>
+    <string name="pdf_annotated_badge">Annotated</string>
+    <string name="pdf_page_indicator">Page %1$d of %2$d</string>
+    <string name="pdf_prev_page">Previous page</string>
+    <string name="pdf_next_page">Next page</string>
+    <string name="pdf_reset_zoom">Reset zoom</string>
+    <string name="pdf_export_share">Share annotated PDF</string>
+    <string name="pdf_load_error">Could not open this PDF file.</string>
+    <string name="pdf_imported_ok">PDF added to vault</string>
+    <string name="pdf_import_error">Could not import PDF file</string>
+    <string name="pdf_deleted_ok">PDF deleted</string>
+    <string name="pdf_export_error">Error exporting PDF</string>
+    <string name="pdf_rename_title">Rename PDF</string>
+    <string name="pdf_rename_placeholder">PDF name</string>
+    <string name="pdf_delete_title">Delete PDF</string>
+    <string name="pdf_delete_message">Move \"%1$s\" to Trash? You can restore it later.</string>
+    <string name="pdf_clear_page_title">Clear page?</string>
+    <string name="pdf_clear_page_message">Remove all drawings on the current page?</string>
+    <string name="pdf_clear_page">Clear page</string>
+    <string name="pdf_undo">Undo</string>
+    <string name="pdf_redo">Redo</string>
+    <string name="pdf_tool_hand">Move</string>
+    <string name="pdf_tool_pen">Pen</string>
+    <string name="pdf_tool_pencil">Pencil</string>
+    <string name="pdf_tool_highlighter">Highlight</string>
+    <string name="pdf_tool_marker">Marker</string>
+    <string name="pdf_tool_eraser">Eraser</string>
+    <string name="pdf_tool_style">Color &amp; size</string>
+    <string name="pdf_stroke_size">Size</string>
+
+    <!-- Export PDF -->
+    <string name="export_menu_title">Export</string>
+    <string name="export_note_pdf_share">Share as PDF</string>
+    <string name="export_note_pdf_save">Save PDF to device</string>
+    <string name="pdf_saved_to_device_ok">PDF saved to device</string>
+
+    <!-- Enhanced Editor Toolbar -->
+    <string name="toolbar_undo">Undo</string>
+    <string name="toolbar_redo">Redo</string>
+    <string name="toolbar_strikethrough">Strikethrough</string>
+    <string name="toolbar_highlight">Highlight</string>
+    <string name="toolbar_link">Link</string>
+    <string name="toolbar_insert_image">Insert image</string>
+
+    <!-- Trash -->
+    <string name="trash_title">Trash</string>
+    <string name="trash_count_subtitle">%1$d items</string>
+    <string name="trash_empty_action">Empty</string>
+    <string name="trash_empty_title">Trash is empty</string>
+    <string name="trash_empty_subtitle">Deleted notes and PDFs will appear here so you can restore them.</string>
+    <string name="trash_notes_section">Notes (%1$d)</string>
+    <string name="trash_pdfs_section">PDFs (%1$d)</string>
+    <string name="trash_restore_action">Restore</string>
+    <string name="trash_empty_confirm_title">Empty Trash?</string>
+    <string name="trash_empty_confirm_message">Permanently delete all %1$d items in Trash? This cannot be undone.</string>
+    <string name="trash_delete_forever_title">Delete permanently</string>
+    <string name="trash_delete_forever_message">Permanently delete \"%1$s\"? This cannot be undone.</string>
+    <string name="trash_moved_ok">Moved to Trash</string>
+    <string name="trash_restored_ok">Restored from Trash</string>
+    <string name="trash_deleted_permanently_ok">Deleted permanently</string>
+    <string name="trash_emptied_ok">Trash emptied</string>
+
+    <!-- Security Hardening -->
+    <string name="security_flag_secure_title">Block screenshots</string>
+    <string name="security_flag_secure_desc">Hide app content in recents and prevent screenshots</string>
+    <string name="security_autolock_title">Auto-lock timeout</string>
+    <string name="security_autolock_immediate">Immediately</string>
+    <string name="security_autolock_1m">After 1 minute</string>
+    <string name="security_autolock_5m">After 5 minutes</string>
+    <string name="security_autolock_15m">After 15 minutes</string>
+    <string name="security_autolock_never">Never</string>
+    <string name="security_change_password_title">Change master password</string>
+    <string name="security_change_password_desc">Re-encrypts all notes, attachments, PDFs, and canvases with your new password.</string>
+    <string name="security_current_password">Current password</string>
+    <string name="security_new_password">New password</string>
+    <string name="security_confirm_password">Confirm new password</string>
+    <string name="security_passwords_mismatch">New passwords do not match</string>
+    <string name="security_password_changed_ok">Master password updated and vault re-encrypted</string>
+    <string name="security_password_change_error">Could not re-encrypt vault. Password unchanged.</string>
+
+    <!-- Document Scanner -->
+    <string name="scanner_title">Document Scanner</string>
+    <string name="scanner_chip_label">Scan</string>
+    <string name="scanner_default_title_prefix">Scan</string>
+    <string name="scanner_empty_title">Scan a document to PDF</string>
+    <string name="scanner_empty_subtitle">Capture physical pages or pick photos. Automatic contrast enhancement turns them into crisp PDFs.</string>
+    <string name="scanner_camera_permission_denied">Camera permission is needed to capture documents. You can also pick from gallery.</string>
+    <string name="scanner_take_photo">Take photo</string>
+    <string name="scanner_pick_gallery">Pick from gallery</string>
+    <string name="scanner_filter_original">Original</string>
+    <string name="scanner_filter_enhanced">Enhanced</string>
+    <string name="scanner_filter_bw">B&amp;W</string>
+    <string name="scanner_filter_gray">Grayscale</string>
+    <string name="scanner_rotate">Rotate 90°</string>
+    <string name="scanner_brightness">Brightness</string>
+    <string name="scanner_contrast">Contrast</string>
+    <string name="scanner_pdf_name_label">PDF name</string>
+    <string name="scanner_save_pdf">Save PDF</string>
+    <string name="scanner_saved_ok">Scanned PDF saved to vault</string>
+
+    <!-- Infinite Canvas -->
+    <string name="canvas_screen_title">Infinite Canvas</string>
+    <string name="canvas_open_label">Open infinite canvas</string>
+    <string name="canvas_short_label">Canvas</string>
+    <string name="canvas_card_title">Drawing canvas attached</string>
+    <string name="canvas_card_subtitle">Tap to continue drawing or erasing</string>
+    <string name="canvas_reset_view">Reset view</string>
+    <string name="canvas_background_label">Paper style</string>
+    <string name="canvas_bg_blank">Blank</string>
+    <string name="canvas_bg_dots">Dots</string>
+    <string name="canvas_bg_lines">Lines</string>
+    <string name="canvas_bg_grid">Grid</string>
+    <string name="canvas_export_share">Share canvas</string>
+    <string name="canvas_export_png">Export as PNG image</string>
+    <string name="canvas_export_pdf">Export as PDF</string>
+    <string name="canvas_export_empty">Draw something before exporting</string>
+    <string name="canvas_clear_title">Clear canvas?</string>
+    <string name="canvas_clear_message">Remove all strokes from this canvas?</string>
 </resources>

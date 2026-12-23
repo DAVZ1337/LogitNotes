@@ -205,4 +205,127 @@
     <string name="storage_desc_sandbox">Almacenamiento Interno Protegido (%1$s)</string>
     <string name="storage_saf_fallback">Carpeta en Explorador de Archivos</string>
     <string name="storage_saf_explorer">Explorador de Archivos (%1$s)</string>
+
+    <!-- PDF Viewer & Annotator -->
+    <string name="pdf_badge_label">PDF</string>
+    <string name="cd_add_pdf">Abrir PDF para dibujar</string>
+    <string name="pdf_section_count">PDFs (%1$d)</string>
+    <string name="pdf_pages_meta">%1$d páginas</string>
+    <string name="pdf_annotated_badge">Dibujado</string>
+    <string name="pdf_page_indicator">Página %1$d de %2$d</string>
+    <string name="pdf_prev_page">Página anterior</string>
+    <string name="pdf_next_page">Página siguiente</string>
+    <string name="pdf_reset_zoom">Restablecer zoom</string>
+    <string name="pdf_export_share">Compartir PDF con dibujos</string>
+    <string name="pdf_load_error">No se pudo abrir este archivo PDF.</string>
+    <string name="pdf_imported_ok">PDF añadido a la bóveda</string>
+    <string name="pdf_import_error">No se pudo importar el PDF</string>
+    <string name="pdf_deleted_ok">PDF eliminado</string>
+    <string name="pdf_export_error">Error al exportar el PDF</string>
+    <string name="pdf_rename_title">Renombrar PDF</string>
+    <string name="pdf_rename_placeholder">Nombre del PDF</string>
+    <string name="pdf_delete_title">Eliminar PDF</string>
+    <string name="pdf_delete_message">¿Mover \"%1$s\" a la papelera? Podrás restaurarlo después.</string>
+    <string name="pdf_clear_page_title">¿Borrar página?</string>
+    <string name="pdf_clear_page_message">¿Eliminar todos los dibujos de esta página?</string>
+    <string name="pdf_clear_page">Borrar página</string>
+    <string name="pdf_undo">Deshacer</string>
+    <string name="pdf_redo">Rehacer</string>
+    <string name="pdf_tool_hand">Mover</string>
+    <string name="pdf_tool_pen">Boli</string>
+    <string name="pdf_tool_pencil">Lápiz</string>
+    <string name="pdf_tool_highlighter">Subrayar</string>
+    <string name="pdf_tool_marker">Rotulador</string>
+    <string name="pdf_tool_eraser">Goma</string>
+    <string name="pdf_tool_style">Color y grosor</string>
+    <string name="pdf_stroke_size">Grosor</string>
+
+    <!-- Exportar PDF -->
+    <string name="export_menu_title">Exportar</string>
+    <string name="export_note_pdf_share">Compartir como PDF</string>
+    <string name="export_note_pdf_save">Guardar PDF en el móvil</string>
+    <string name="pdf_saved_to_device_ok">PDF guardado en el dispositivo</string>
+
+    <!-- Barra de edición mejorada -->
+    <string name="toolbar_undo">Deshacer</string>
+    <string name="toolbar_redo">Rehacer</string>
+    <string name="toolbar_strikethrough">Tachado</string>
+    <string name="toolbar_highlight">Resaltar</string>
+    <string name="toolbar_link">Enlace</string>
+    <string name="toolbar_insert_image">Insertar imagen</string>
+
+    <!-- Papelera -->
+    <string name="trash_title">Papelera</string>
+    <string name="trash_count_subtitle">%1$d elementos</string>
+    <string name="trash_empty_action">Vaciar</string>
+    <string name="trash_empty_title">La papelera está vacía</string>
+    <string name="trash_empty_subtitle">Las notas y PDFs que borres aparecerán aquí para poder restaurarlos.</string>
+    <string name="trash_notes_section">Notas (%1$d)</string>
+    <string name="trash_pdfs_section">PDFs (%1$d)</string>
+    <string name="trash_restore_action">Restaurar</string>
+    <string name="trash_empty_confirm_title">¿Vaciar papelera?</string>
+    <string name="trash_empty_confirm_message">¿Eliminar definitivamente los %1$d elementos de la papelera? No se puede deshacer.</string>
+    <string name="trash_delete_forever_title">Eliminar definitivamente</string>
+    <string name="trash_delete_forever_message">¿Eliminar definitivamente \"%1$s\"? No se puede deshacer.</string>
+    <string name="trash_moved_ok">Movido a la papelera</string>
+    <string name="trash_restored_ok">Restaurado desde la papelera</string>
+    <string name="trash_deleted_permanently_ok">Eliminado definitivamente</string>
+    <string name="trash_emptied_ok">Papelera vaciada</string>
+
+    <!-- Seguridad reforzada -->
+    <string name="security_flag_secure_title">Bloquear capturas</string>
+    <string name="security_flag_secure_desc">Oculta el contenido en apps recientes y evita capturas de pantalla</string>
+    <string name="security_autolock_title">Bloqueo automático</string>
+    <string name="security_autolock_immediate">Inmediato</string>
+    <string name="security_autolock_1m">Tras 1 minuto</string>
+    <string name="security_autolock_5m">Tras 5 minutos</string>
+    <string name="security_autolock_15m">Tras 15 minutos</string>
+    <string name="security_autolock_never">Nunca</string>
+    <string name="security_change_password_title">Cambiar contraseña maestra</string>
+    <string name="security_change_password_desc">Vuelve a cifrar todas tus notas, adjuntos, PDFs y lienzos con tu nueva contraseña.</string>
+    <string name="security_current_password">Contraseña actual</string>
+    <string name="security_new_password">Nueva contraseña</string>
+    <string name="security_confirm_password">Confirmar nueva contraseña</string>
+    <string name="security_passwords_mismatch">Las contraseñas nuevas no coinciden</string>
+    <string name="security_password_changed_ok">Contraseña cambiada y bóveda recifrada</string>
+    <string name="security_password_change_error">No se pudo recifrar la bóveda. Se mantiene la contraseña anterior.</string>
+
+    <!-- Escáner de documentos -->
+    <string name="scanner_title">Escáner</string>
+    <string name="scanner_chip_label">Escanear</string>
+    <string name="scanner_default_title_prefix">Escaneo</string>
+    <string name="scanner_empty_title">Escanea un documento a PDF</string>
+    <string name="scanner_empty_subtitle">Haz una foto o elige de la galería. Mejora automáticamente el contraste y la visibilidad.</string>
+    <string name="scanner_camera_permission_denied">Se necesita permiso de cámara para escanear. También puedes elegir de la galería.</string>
+    <string name="scanner_take_photo">Hacer foto</string>
+    <string name="scanner_pick_gallery">Elegir de galería</string>
+    <string name="scanner_filter_original">Original</string>
+    <string name="scanner_filter_enhanced">Mejorado</string>
+    <string name="scanner_filter_bw">B/N</string>
+    <string name="scanner_filter_gray">Gris</string>
+    <string name="scanner_rotate">Girar 90°</string>
+    <string name="scanner_brightness">Brillo</string>
+    <string name="scanner_contrast">Contraste</string>
+    <string name="scanner_pdf_name_label">Nombre del PDF</string>
+    <string name="scanner_save_pdf">Guardar PDF</string>
+    <string name="scanner_saved_ok">PDF escaneado guardado en la bóveda</string>
+
+    <!-- Lienzo infinito -->
+    <string name="canvas_screen_title">Lienzo infinito</string>
+    <string name="canvas_open_label">Abrir lienzo infinito</string>
+    <string name="canvas_short_label">Lienzo</string>
+    <string name="canvas_card_title">Lienzo de dibujo adjunto</string>
+    <string name="canvas_card_subtitle">Pulsa para seguir dibujando o borrando</string>
+    <string name="canvas_reset_view">Centrar vista</string>
+    <string name="canvas_background_label">Estilo de papel</string>
+    <string name="canvas_bg_blank">Blanco</string>
+    <string name="canvas_bg_dots">Puntos</string>
+    <string name="canvas_bg_lines">Rayado</string>
+    <string name="canvas_bg_grid">Cuadrícula</string>
+    <string name="canvas_export_share">Compartir lienzo</string>
+    <string name="canvas_export_png">Exportar como PNG</string>
+    <string name="canvas_export_pdf">Exportar como PDF</string>
+    <string name="canvas_export_empty">Dibuja algo antes de exportar</string>
+    <string name="canvas_clear_title">¿Borrar lienzo?</string>
+    <string name="canvas_clear_message">¿Eliminar todos los trazos de este lienzo?</string>
 </resources>

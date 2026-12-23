@@ -2,13 +2,16 @@ package com.example
 
 import android.content.Context
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,13 +22,19 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.LocaleHelper
 import com.example.ui.VaultViewModel
+import com.example.ui.screens.DocumentScannerScreen
+import com.example.ui.screens.InfiniteCanvasScreen
 import com.example.ui.screens.LockScreen
 import com.example.ui.screens.NoteDetailScreen
+import com.example.ui.screens.PdfAnnotatorScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.TrashScreen
 import com.example.ui.screens.VaultListScreen
 import com.example.ui.theme.VaultNotesTheme
 
 class MainActivity : FragmentActivity() {
+
+    private val vaultViewModel: VaultViewModel by viewModels()
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applySavedLocale(newBase))
@@ -35,11 +44,23 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val viewModel: VaultViewModel = viewModel()
+            val viewModel: VaultViewModel = vaultViewModel
             val isDarkMode by viewModel.isDarkMode.collectAsState()
             val appLanguage by viewModel.appLanguage.collectAsState()
+            val isScreenProtectionEnabled by viewModel.isScreenProtectionEnabled.collectAsState()
             val localizedContext = remember(appLanguage, this@MainActivity) {
                 LocaleHelper.applyLocale(this@MainActivity, appLanguage)
+            }
+
+            LaunchedEffect(isScreenProtectionEnabled) {
+                if (isScreenProtectionEnabled) {
+                    window.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE
+                    )
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
             }
 
             CompositionLocalProvider(
@@ -56,6 +77,16 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        vaultViewModel.onAppBackgrounded()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        vaultViewModel.onAppForegrounded()
     }
 }
 
@@ -78,6 +109,18 @@ fun VaultApp(
                     }
                     is VaultViewModel.Screen.NoteDetail -> {
                         NoteDetailScreen(viewModel = viewModel)
+                    }
+                    is VaultViewModel.Screen.PdfAnnotator -> {
+                        PdfAnnotatorScreen(pdfId = screen.pdfId, viewModel = viewModel)
+                    }
+                    is VaultViewModel.Screen.InfiniteCanvas -> {
+                        InfiniteCanvasScreen(noteId = screen.noteId, viewModel = viewModel)
+                    }
+                    is VaultViewModel.Screen.DocumentScanner -> {
+                        DocumentScannerScreen(viewModel = viewModel)
+                    }
+                    is VaultViewModel.Screen.Trash -> {
+                        TrashScreen(viewModel = viewModel)
                     }
                     is VaultViewModel.Screen.Settings -> {
                         SettingsScreen(viewModel = viewModel)

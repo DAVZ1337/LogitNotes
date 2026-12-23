@@ -27,11 +27,14 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -99,10 +102,20 @@ fun SettingsScreen(
     val vaultStorageType by viewModel.vaultStorageType.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
+    val isScreenProtectionEnabled by viewModel.isScreenProtectionEnabled.collectAsState()
+    val autoLockTimeoutSeconds by viewModel.autoLockTimeoutSeconds.collectAsState()
+    val isChangingPassword by viewModel.isChangingPassword.collectAsState()
 
     var biometricEnabled by remember { mutableStateOf(viewModel.isBiometricEnabled) }
     var showChangePathDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showAutoLockDialog by remember { mutableStateOf(false) }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var currentPwInput by remember { mutableStateOf("") }
+    var newPwInput by remember { mutableStateOf("") }
+    var confirmPwInput by remember { mutableStateOf("") }
+    var pwChangeMessage by remember { mutableStateOf<String?>(null) }
+    var pwChangeIsError by remember { mutableStateOf(false) }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -511,6 +524,126 @@ fun SettingsScreen(
                         )
                     }
 
+                    // Screen Protection (FLAG_SECURE)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Screenshot,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.security_flag_secure_title),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.security_flag_secure_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = isScreenProtectionEnabled,
+                            onCheckedChange = { viewModel.setScreenProtectionEnabled(it) },
+                            modifier = Modifier.testTag("flag_secure_switch"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                    )
+
+                    // Auto-lock timeout selector
+                    val timeoutLabel = when (autoLockTimeoutSeconds) {
+                        0 -> stringResource(R.string.security_autolock_immediate)
+                        60 -> stringResource(R.string.security_autolock_1m)
+                        300 -> stringResource(R.string.security_autolock_5m)
+                        900 -> stringResource(R.string.security_autolock_15m)
+                        else -> stringResource(R.string.security_autolock_never)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { showAutoLockDialog = true }
+                            .padding(vertical = 6.dp)
+                            .testTag("auto_lock_row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Timer,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.security_autolock_title),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = timeoutLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                    )
+
+                    // Change Master Password button
+                    OutlinedButton(
+                        onClick = {
+                            currentPwInput = ""
+                            newPwInput = ""
+                            confirmPwInput = ""
+                            pwChangeMessage = null
+                            pwChangeIsError = false
+                            showChangePasswordDialog = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("change_master_password_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                        Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.security_change_password_title))
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     OutlinedButton(
                         onClick = { viewModel.lockVault() },
                         modifier = Modifier
@@ -815,6 +948,136 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { showChangePathDialog = false }) {
                     Text(stringResource(R.string.action_close), color = TextSecondaryMuted)
+                }
+            }
+        )
+    }
+
+    if (showAutoLockDialog) {
+        val options = listOf(
+            0 to stringResource(R.string.security_autolock_immediate),
+            60 to stringResource(R.string.security_autolock_1m),
+            300 to stringResource(R.string.security_autolock_5m),
+            900 to stringResource(R.string.security_autolock_15m),
+            -1 to stringResource(R.string.security_autolock_never)
+        )
+        AlertDialog(
+            onDismissRequest = { showAutoLockDialog = false },
+            title = { Text(stringResource(R.string.security_autolock_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    options.forEach { (seconds, label) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    viewModel.setAutoLockTimeoutSeconds(seconds)
+                                    showAutoLockDialog = false
+                                }
+                                .padding(vertical = 6.dp)
+                        ) {
+                            RadioButton(
+                                selected = autoLockTimeoutSeconds == seconds,
+                                onClick = {
+                                    viewModel.setAutoLockTimeoutSeconds(seconds)
+                                    showAutoLockDialog = false
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showAutoLockDialog = false }) {
+                    Text(stringResource(R.string.action_close))
+                }
+            }
+        )
+    }
+
+    if (showChangePasswordDialog) {
+        val mismatchMsg = stringResource(R.string.security_passwords_mismatch)
+        AlertDialog(
+            onDismissRequest = { if (!isChangingPassword) showChangePasswordDialog = false },
+            title = { Text(stringResource(R.string.security_change_password_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.security_change_password_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = currentPwInput,
+                        onValueChange = { currentPwInput = it },
+                        label = { Text(stringResource(R.string.security_current_password)) },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newPwInput,
+                        onValueChange = { newPwInput = it },
+                        label = { Text(stringResource(R.string.security_new_password)) },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmPwInput,
+                        onValueChange = { confirmPwInput = it },
+                        label = { Text(stringResource(R.string.security_confirm_password)) },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (pwChangeMessage != null) {
+                        Text(
+                            text = pwChangeMessage!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (pwChangeIsError) com.example.ui.theme.RoseError else com.example.ui.theme.EmeraldSecurity
+                        )
+                    }
+                    if (isChangingPassword) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isChangingPassword && currentPwInput.isNotBlank() && newPwInput.isNotBlank(),
+                    onClick = {
+                        if (newPwInput != confirmPwInput) {
+                            pwChangeIsError = true
+                            pwChangeMessage = mismatchMsg
+                            return@Button
+                        }
+                        pwChangeMessage = null
+                        viewModel.changeMasterPassword(currentPwInput, newPwInput) { ok, msg ->
+                            pwChangeIsError = !ok
+                            pwChangeMessage = msg
+                            if (ok) {
+                                currentPwInput = ""
+                                newPwInput = ""
+                                confirmPwInput = ""
+                            }
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isChangingPassword,
+                    onClick = { showChangePasswordDialog = false }
+                ) {
+                    Text(stringResource(R.string.action_close))
                 }
             }
         )

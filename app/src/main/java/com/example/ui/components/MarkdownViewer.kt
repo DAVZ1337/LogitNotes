@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,24 +12,34 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
-import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -36,17 +49,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val INLINE_IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(attachment://([^)]+)\)""")
 
 @Composable
 fun MarkdownViewer(
     markdownText: String,
     modifier: Modifier = Modifier,
-    onCheckboxToggle: ((lineIndex: Int, isChecked: Boolean) -> Unit)? = null
+    onCheckboxToggle: ((lineIndex: Int, isChecked: Boolean) -> Unit)? = null,
+    imageLoader: (suspend (String) -> ByteArray?)? = null,
+    onImageClick: ((ByteArray, String) -> Unit)? = null
 ) {
     val lines = markdownText.lines()
     var inCodeBlock = false
@@ -94,6 +112,20 @@ fun MarkdownViewer(
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                )
+                return@forEachIndexed
+            }
+
+            // Embedded encrypted image: ![caption](attachment://id)
+            val imgMatch = INLINE_IMAGE_REGEX.matchEntire(trimmed)
+            if (imgMatch != null && imageLoader != null) {
+                val caption = imgMatch.groupValues[1]
+                val attachmentId = imgMatch.groupValues[2]
+                EmbeddedAttachmentImage(
+                    attachmentId = attachmentId,
+                    caption = caption,
+                    imageLoader = imageLoader,
+                    onImageClick = onImageClick
                 )
                 return@forEachIndexed
             }
@@ -308,8 +340,102 @@ private fun CodeBlock(code: String) {
     }
 }
 
+@Composable
+private fun EmbeddedAttachmentImage(
+    attachmentId: String,
+    caption: String,
+    imageLoader: suspend (String) -> ByteArray?,
+    onImageClick: ((ByteArray, String) -> Unit)?
+) {
+    var rawBytes by remember(attachmentId) { mutableStateOf<ByteArray?>(null) }
+    var bitmap by remember(attachmentId) { mutableStateOf<Bitmap?>(null) }
+    var isLoading by remember(attachmentId) { mutableStateOf(true) }
+
+    LaunchedEffect(attachmentId) {
+        isLoading = true
+        val result = withContext(Dispatchers.IO) {
+            val bytes = imageLoader(attachmentId) ?: return@withContext null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            val maxSide = 1280
+            while (bounds.outWidth / sample > maxSide || bounds.outHeight / sample > maxSide) {
+                sample *= 2
+            }
+            val bmp = BitmapFactory.decodeByteArray(
+                bytes, 0, bytes.size,
+                BitmapFactory.Options().apply { inSampleSize = sample }
+            )
+            if (bmp != null) Pair(bytes, bmp) else null
+        }
+        rawBytes = result?.first
+        bitmap = result?.second
+        isLoading = false
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = rawBytes != null && onImageClick != null) {
+                rawBytes?.let { onImageClick?.invoke(it, caption.ifBlank { "Image" }) }
+            },
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                    }
+                }
+                bitmap != null -> {
+                    Image(
+                        bitmap = bitmap!!.asImageBitmap(),
+                        contentDescription = caption.ifBlank { "Note image" },
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                }
+                else -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(80.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.BrokenImage,
+                            contentDescription = caption.ifBlank { "Image" },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            if (caption.isNotBlank() && caption != "image") {
+                Text(
+                    text = caption,
+                    style = MaterialTheme.typography.labelSmall.copy(fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
 /**
- * Parses inline formatting: **bold**, *italic*, `code`, #tag, ~~strikethrough~~
+ * Parses inline formatting: **bold**, *italic*, `code`, #tag, ~~strikethrough~~, ==highlight==, [link](url)
  */
 fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString {
     return buildAnnotatedString {
@@ -359,6 +485,50 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                     } else {
                         append("~~")
                         i += 2
+                    }
+                }
+                // Highlight: ==highlight==
+                text.startsWith("==", i) -> {
+                    val end = text.indexOf("==", i + 2)
+                    if (end != -1) {
+                        pushStyle(
+                            SpanStyle(
+                                background = Color(0xCCFEF08A),
+                                color = Color(0xFF1E1E1C)
+                            )
+                        )
+                        append(text.substring(i + 2, end))
+                        pop()
+                        i = end + 2
+                    } else {
+                        append("==")
+                        i += 2
+                    }
+                }
+                // Markdown Link: [label](url)
+                text[i] == '[' -> {
+                    val closeBracket = text.indexOf(']', i + 1)
+                    if (closeBracket != -1 && closeBracket + 1 < text.length && text[closeBracket + 1] == '(') {
+                        val closeParen = text.indexOf(')', closeBracket + 2)
+                        if (closeParen != -1) {
+                            val label = text.substring(i + 1, closeBracket)
+                            pushStyle(
+                                SpanStyle(
+                                    color = CyanAccent,
+                                    textDecoration = TextDecoration.Underline,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                            append(label)
+                            pop()
+                            i = closeParen + 1
+                        } else {
+                            append(text[i])
+                            i++
+                        }
+                    } else {
+                        append(text[i])
+                        i++
                     }
                 }
                 // Italic: *italic*
