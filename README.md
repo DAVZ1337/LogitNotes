@@ -1,39 +1,128 @@
-# LogitNotes 🌿
-- 🌐 INSTALAR:
-https://www.mediafire.com/file/ss7fsdv2nvwl70e/app-debug.apk/file
+# LogitNotes
 
-Bóveda de notas personal, 100% privada, de código abierto (FLOSS) y fuera de línea (offline-first) con cifrado AES-256-GCM y autenticación biométrica para Android.
+**Tus notas, tu espacio, tu privacidad.**
 
-## Características
+LogitNotes es una aplicación de notas diseñada para ofrecer una experiencia sencilla, privada y completamente local. Organiza tus ideas, escribe, dibuja y trabaja con documentos sin depender de servidores externos.
 
-- 🛡️ **Cifrado Fuerte**: Cifrado autenticado AES-256-GCM con derivación de clave maestra PBKDF2 (100.000 iteraciones).
-- 🔒 **Almacenamiento 100% Local**: No utiliza servidores ni servicios en la nube. Tus datos residen exclusivamente en el almacenamiento protegido de tu dispositivo.
-- 🖐️ **Autenticación Biométrica**: Desbloqueo rápido mediante huella dactilar o reconocimiento facial (`BiometricPrompt` nativo).
-- 📝 **Markdown Completo**: Visualización y edición en Markdown estándar con soporte para checklists, encabezados y estilos.
-- 📎 **Archivos Adjuntos Cifrados**: Guarda fotos y documentos dentro de la bóveda de forma segura.
-- 📦 **Exportación Fácil**: Exporta notas en `.md` o la bóveda completa en formato `.zip`.
-- 🍃 **Diseño Eco-Minimalista**: Interfaz limpia, ágil y de bajo consumo de batería y memoria RAM.
+🌐 **Página web oficial:** https://logitnotes.pages.dev/
 
-## Compilación desde código fuente
+---
 
-El proyecto utiliza Gradle estándar y es 100% compatible con los requisitos de compilación de **F-Droid**:
+## ❄️ Winter Update 2026
 
-### Generar APK de depuración (Debug)
+La actualización de invierno introduce nuevas herramientas para convertir LogitNotes en un espacio de trabajo más completo.
+
+### ✏️ Lienzo infinito (Infinite Canvas)
+
+- Espacio de trabajo ampliable para escribir y organizar ideas.
+- Libertad para dibujar y colocar contenido.
+- Ideal para esquemas, apuntes, diagramas y planificación.
+
+### 📄 Lector y herramientas PDF
+
+- Visualización de documentos PDF.
+- Herramientas para dibujar directamente sobre los documentos.
+- Subrayado y marcado de contenido.
+- Anotaciones y escritura sobre páginas.
+- Exportación de documentos PDF con las anotaciones realizadas.
+
+### 🖼️ Imágenes y documentos
+
+- Incorporación de imágenes a tus notas.
+- Trabajo con documentos desde la aplicación.
+- Organización de materiales de estudio.
+
+---
+
+## 🔐 Privacidad y seguridad
+
+La privacidad es uno de los pilares de LogitNotes.
+
+- Almacenamiento local.
+- Funcionamiento offline.
+- Cifrado AES-256-GCM.
+- Derivación de claves mediante PBKDF2.
+- Autenticación biométrica mediante BiometricPrompt.
+- Sin anuncios.
+- Sin analíticas ni rastreadores.
+- Sin necesidad de servidores externos.
+
+Tus notas permanecen bajo tu control.
+
+---
+
+## 📦 Características principales
+
+- Creación y organización de notas.
+- Editor de texto.
+- Exportación de notas en Markdown (`.md`).
+- Exportación de documentos.
+- Adjuntos.
+- Interfaz minimalista.
+- Diseño pensado para mantener una experiencia ligera.
+- Compatibilidad con varios idiomas.
+
+---
+
+## 📲 Instalación
+
+Puedes descargar LogitNotes desde sus versiones oficiales de GitHub.
+
+1. Accede a la sección de [Releases](https://github.com/DAVZ1337/LogitNotes/releases).
+2. Selecciona la versión que quieras instalar.
+3. Descarga el archivo APK disponible en los recursos de la versión.
+4. Abre el archivo en tu dispositivo Android y sigue las instrucciones del sistema.
+
+**Recomendación:** descarga siempre la aplicación desde los canales oficiales.
+
+---
+
+## 🛠️ Tecnologías
+
+- Kotlin
+- Android SDK
+- Gradle
+- Material Design 3
+- AES-256-GCM
+- PBKDF2
+- Android BiometricPrompt
+
+---
+
+## 🧑‍💻 Compilación
+
+Para compilar el proyecto desde un entorno compatible con Gradle:
+
 ```bash
-gradle assembleDebug
+./gradlew assembleDebug
 ```
-El archivo APK se genera en:
-`app/build/outputs/apk/debug/app-debug.apk`
 
-### Generar APK de producción (Release)
+Para generar una versión de lanzamiento:
+
 ```bash
-gradle assembleRelease
+./gradlew assembleRelease
 ```
-El archivo APK se genera en:
-`app/build/outputs/apk/release/app-release-unsigned.apk`
 
-## Estructura para F-Droid
+---
 
-- Licencia: Apache-2.0 (`LICENSE`)
-- Metadatos Fastlane: `fastlane/metadata/android/`
-- Sin bibliotecas binarias no libres ni SDKs propietarios de rastreo.
+## 🔗 Enlaces oficiales
+
+| Recurso | Enlace |
+|---|---|
+| Página web | https://logitnotes.pages.dev/ |
+| Código fuente | https://github.com/DAVZ1337/LogitNotes |
+| Releases | https://github.com/DAVZ1337/LogitNotes/releases |
+| Política de privacidad | https://davz1337.github.io/logitnotes-privacy/ |
+| LogitNotes Lite | https://github.com/DAVZ1337/LogitNotes-Lite |
+
+---
+
+## 📜 Licencia
+
+LogitNotes se distribuye bajo la licencia **Apache License 2.0**.
+
+Consulta el archivo `LICENSE` del repositorio para obtener más información.
+
+---
+
+**LogitNotes — Simple, privado y bajo tu control.**
