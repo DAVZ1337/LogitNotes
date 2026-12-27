@@ -17,6 +17,7 @@ import com.example.model.PdfStroke
 import com.example.model.PdfStrokePoint
 import com.example.security.CryptoManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,35 +59,111 @@ class PdfStorageManager(
     private fun annotationsFileFor(id: String): File = File(pdfsDir, "${id}_ann.enc")
     private fun tempPdfFileFor(id: String): File = File(tempDir, "$id.pdf")
 
-    suspend fun loadPdfList(): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked) return@withContext emptyList()
-        val file = indexFile
-        if (!file.exists()) return@withContext emptyList()
+    // The lock is taken before switching threads so that saves keep the order they were requested in
+    private suspend fun <T> withStorage(block: () -> T): T =
+        fileManager.storageMutex.withLock { withContext(Dispatchers.IO) { block() } }
+
+    suspend fun loadPdfList(): List<PdfDocumentItem> = withStorage {
+        if (!cryptoManager.isUnlocked) return@withStorage emptyList()
         try {
-            val jsonStr = cryptoManager.decryptString(file.readText(Charsets.UTF_8))
-            val arr = JSONArray(jsonStr)
-            val result = mutableListOf<PdfDocumentItem>()
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                result.add(
-                    PdfDocumentItem(
-                        id = obj.getString("id"),
-                        title = obj.optString("title", "PDF"),
-                        folder = obj.optString("folder", "General"),
-                        pageCount = obj.optInt("pageCount", 0),
-                        fileSizeBytes = obj.optLong("fileSizeBytes", 0L),
-                        createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
-                        updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
-                        hasAnnotations = obj.optBoolean("hasAnnotations", false),
-                        isDeleted = obj.optBoolean("isDeleted", false),
-                        deletedAt = if (obj.has("deletedAt") && !obj.isNull("deletedAt")) obj.optLong("deletedAt") else null
-                    )
-                )
-            }
-            result.sortedByDescending { it.updatedAt }
+            readIndex()
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()
+        }
+    }
+
+    /**
+     * Reads the index. Throws if it exists but cannot be read, so that callers about to write it
+     * never mistake a read error for an empty list. Must run inside [withStorage].
+     */
+    private fun readIndex(): List<PdfDocumentItem> {
+        check(cryptoManager.isUnlocked) { "Vault is locked" }
+        val file = indexFile
+        val current: List<PdfDocumentItem> = if (!file.exists()) {
+            emptyList()
+        } else {
+            val payload = file.readText(Charsets.UTF_8)
+            try {
+                decodeIndex(payload)
+            } catch (e: Exception) {
+                check(cryptoManager.isUnlocked) { "Vault is locked" }
+                e.printStackTrace()
+                rebuildDamagedIndex(file)
+            }
+        }
+        return mergeIndexesKeptByMove(current).sortedByDescending { it.updatedAt }
+    }
+
+    /** Keeps the damaged index aside and lists the documents that are still on disk. */
+    private fun rebuildDamagedIndex(file: File): List<PdfDocumentItem> {
+        val suffix = ".pdf.enc"
+        val rebuilt = pdfsDir.listFiles().orEmpty()
+            .filter { it.name.endsWith(suffix) }
+            .map {
+                val id = it.name.removeSuffix(suffix)
+                PdfDocumentItem(
+                    id = id,
+                    title = "PDF ${id.take(6)}",
+                    fileSizeBytes = it.length(),
+                    createdAt = it.lastModified(),
+                    updatedAt = it.lastModified(),
+                    hasAnnotations = annotationsFileFor(id).exists()
+                )
+            }
+        file.copyTo(File(pdfsDir, "index.enc.damaged-${System.currentTimeMillis()}"))
+        writeIndex(rebuilt)
+        return rebuilt
+    }
+
+    /** Recovers entries from an index that was already in the folder when the vault moved to it. */
+    private fun mergeIndexesKeptByMove(current: List<PdfDocumentItem>): List<PdfDocumentItem> {
+        val kept = pdfsDir.listFiles().orEmpty().filter { it.name.startsWith("index.enc.old-") }
+        var merged = current
+        for (file in kept) {
+            try {
+                val known = merged.map { it.id }.toSet()
+                val recovered = decodeIndex(file.readText(Charsets.UTF_8))
+                    .filter { it.id !in known && pdfFileFor(it.id).exists() }
+                merged = merged + recovered
+                writeIndex(merged)
+                file.delete()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        return merged
+    }
+
+    /** Applies [change] to the index as one step. If it fails, the index on disk is left as it was. */
+    private suspend fun updateIndex(
+        change: (List<PdfDocumentItem>) -> List<PdfDocumentItem>
+    ): Boolean = withStorage {
+        try {
+            writeIndex(change(readIndex()))
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    private fun decodeIndex(payload: String): List<PdfDocumentItem> {
+        val arr = JSONArray(cryptoManager.decryptString(payload))
+        return (0 until arr.length()).map { i ->
+            val obj = arr.getJSONObject(i)
+            PdfDocumentItem(
+                id = obj.getString("id"),
+                title = obj.optString("title", "PDF"),
+                folder = obj.optString("folder", "General"),
+                pageCount = obj.optInt("pageCount", 0),
+                fileSizeBytes = obj.optLong("fileSizeBytes", 0L),
+                createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
+                hasAnnotations = obj.optBoolean("hasAnnotations", false),
+                isDeleted = obj.optBoolean("isDeleted", false),
+                deletedAt = if (obj.has("deletedAt") && !obj.isNull("deletedAt")) obj.optLong("deletedAt") else null
+            )
         }
     }
 
@@ -95,8 +172,7 @@ class PdfStorageManager(
     suspend fun loadTrashedPdfList(): List<PdfDocumentItem> =
         loadPdfList().filter { it.isDeleted }.sortedByDescending { it.deletedAt ?: it.updatedAt }
 
-    private fun savePdfListSync(items: List<PdfDocumentItem>) {
-        if (!cryptoManager.isUnlocked) return
+    private fun writeIndex(items: List<PdfDocumentItem>) {
         val arr = JSONArray()
         for (item in items) {
             val obj = JSONObject().apply {
@@ -114,7 +190,7 @@ class PdfStorageManager(
             arr.put(obj)
         }
         val encrypted = cryptoManager.encryptString(arr.toString())
-        indexFile.writeText(encrypted, Charsets.UTF_8)
+        VaultFileManager.writeAtomically(indexFile, encrypted.toByteArray(Charsets.UTF_8))
     }
 
     fun resolveDisplayName(uri: Uri): String {
@@ -153,8 +229,8 @@ class PdfStorageManager(
         rawBytes: ByteArray,
         title: String,
         folder: String
-    ): PdfDocumentItem? = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked || rawBytes.isEmpty()) return@withContext null
+    ): PdfDocumentItem? = withStorage {
+        if (!cryptoManager.isUnlocked || rawBytes.isEmpty()) return@withStorage null
         try {
             val id = UUID.randomUUID().toString()
             val cleanTitle = title.trim().removeSuffix(".pdf").removeSuffix(".PDF").ifBlank { "Document" }
@@ -173,7 +249,7 @@ class PdfStorageManager(
             }
 
             val encryptedBytes = cryptoManager.encryptBytes(rawBytes)
-            pdfFileFor(id).writeBytes(encryptedBytes)
+            VaultFileManager.writeAtomically(pdfFileFor(id), encryptedBytes)
 
             val now = System.currentTimeMillis()
             val item = PdfDocumentItem(
@@ -189,9 +265,13 @@ class PdfStorageManager(
                 deletedAt = null
             )
 
-            val current = loadPdfList().toMutableList()
-            current.add(0, item)
-            savePdfListSync(current)
+            try {
+                writeIndex(listOf(item) + readIndex())
+            } catch (e: Exception) {
+                pdfFileFor(id).delete()
+                tempFile.delete()
+                throw e
+            }
             item
         } catch (e: Exception) {
             e.printStackTrace()
@@ -199,15 +279,15 @@ class PdfStorageManager(
         }
     }
 
-    suspend fun getDecryptedTempPdf(pdfId: String): File? = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked) return@withContext null
+    suspend fun getDecryptedTempPdf(pdfId: String): File? = withStorage {
+        if (!cryptoManager.isUnlocked) return@withStorage null
         try {
             val tempFile = tempPdfFileFor(pdfId)
             if (tempFile.exists() && tempFile.length() > 0L) {
-                return@withContext tempFile
+                return@withStorage tempFile
             }
             val encFile = pdfFileFor(pdfId)
-            if (!encFile.exists()) return@withContext null
+            if (!encFile.exists()) return@withStorage null
             val decryptedBytes = cryptoManager.decryptBytes(encFile.readBytes())
             tempFile.writeBytes(decryptedBytes)
             tempFile
@@ -217,101 +297,62 @@ class PdfStorageManager(
         }
     }
 
-    suspend fun renamePdf(pdfId: String, newTitle: String): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
+    suspend fun renamePdf(pdfId: String, newTitle: String): Boolean {
         val clean = newTitle.trim()
-        if (clean.isBlank()) return@withContext loadPdfList()
-        val updated = loadPdfList().map { item ->
-            if (item.id == pdfId) item.copy(title = clean, updatedAt = System.currentTimeMillis())
-            else item
+        if (clean.isBlank()) return false
+        return updateIndex { items ->
+            items.map {
+                if (it.id == pdfId) it.copy(title = clean, updatedAt = System.currentTimeMillis()) else it
+            }
         }
-        savePdfListSync(updated)
-        updated
     }
 
-    suspend fun renameFolder(oldFolder: String, newFolder: String): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
-        val current = loadPdfList()
-        var changed = false
-        val updated = current.map { item ->
-            if (item.folder.equals(oldFolder, ignoreCase = true)) {
-                changed = true
-                item.copy(folder = newFolder)
+    suspend fun renameFolder(oldFolder: String, newFolder: String): Boolean = updateIndex { items ->
+        items.map { if (it.folder.equals(oldFolder, ignoreCase = true)) it.copy(folder = newFolder) else it }
+    }
+
+    suspend fun movePdfToTrash(pdfId: String): Boolean = updateIndex { items ->
+        items.map {
+            if (it.id == pdfId) it.copy(isDeleted = true, deletedAt = System.currentTimeMillis()) else it
+        }
+    }
+
+    suspend fun restorePdf(pdfId: String): Boolean = updateIndex { items ->
+        items.map {
+            if (it.id == pdfId) {
+                it.copy(isDeleted = false, deletedAt = null, updatedAt = System.currentTimeMillis())
             } else {
-                item
-            }
-        }
-        if (changed) savePdfListSync(updated)
-        updated
-    }
-
-    suspend fun deletePdf(pdfId: String): List<PdfDocumentItem> = movePdfToTrash(pdfId)
-
-    suspend fun movePdfToTrash(pdfId: String): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis()
-        val updated = loadPdfList().map { item ->
-            if (item.id == pdfId) item.copy(isDeleted = true, deletedAt = now)
-            else item
-        }
-        savePdfListSync(updated)
-        updated
-    }
-
-    suspend fun restorePdf(pdfId: String): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
-        val updated = loadPdfList().map { item ->
-            if (item.id == pdfId) item.copy(isDeleted = false, deletedAt = null, updatedAt = System.currentTimeMillis())
-            else item
-        }
-        savePdfListSync(updated)
-        updated
-    }
-
-    suspend fun permanentlyDeletePdf(pdfId: String): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
-        try { pdfFileFor(pdfId).delete() } catch (_: Exception) {}
-        try { annotationsFileFor(pdfId).delete() } catch (_: Exception) {}
-        try { tempPdfFileFor(pdfId).delete() } catch (_: Exception) {}
-        val updated = loadPdfList().filterNot { it.id == pdfId }
-        savePdfListSync(updated)
-        updated
-    }
-
-    suspend fun emptyPdfTrash(): List<PdfDocumentItem> = withContext(Dispatchers.IO) {
-        val all = loadPdfList()
-        val toDelete = all.filter { it.isDeleted }
-        for (item in toDelete) {
-            try { pdfFileFor(item.id).delete() } catch (_: Exception) {}
-            try { annotationsFileFor(item.id).delete() } catch (_: Exception) {}
-            try { tempPdfFileFor(item.id).delete() } catch (_: Exception) {}
-        }
-        val remaining = all.filterNot { it.isDeleted }
-        savePdfListSync(remaining)
-        remaining
-    }
-
-    suspend fun reEncryptAllPdfs(
-        oldDecryptString: (String) -> String,
-        newEncryptString: (String) -> String,
-        oldDecryptBytes: (ByteArray) -> ByteArray,
-        newEncryptBytes: (ByteArray) -> ByteArray
-    ) = withContext(Dispatchers.IO) {
-        val dir = pdfsDir
-        val files = dir.listFiles() ?: return@withContext
-        for (file in files) {
-            when {
-                file.name == "index.enc" || file.name.endsWith("_ann.enc") -> {
-                    val plain = oldDecryptString(file.readText(Charsets.UTF_8))
-                    file.writeText(newEncryptString(plain), Charsets.UTF_8)
-                }
-                file.name.endsWith(".pdf.enc") -> {
-                    val plain = oldDecryptBytes(file.readBytes())
-                    file.writeBytes(newEncryptBytes(plain))
-                }
+                it
             }
         }
     }
 
-    suspend fun loadAnnotations(pdfId: String): Map<Int, List<PdfStroke>> = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked) return@withContext emptyMap()
+    suspend fun permanentlyDeletePdf(pdfId: String): Boolean {
+        val removed = updateIndex { items -> items.filterNot { it.id == pdfId } }
+        if (removed) withStorage { deleteFilesOf(pdfId) }
+        return removed
+    }
+
+    suspend fun emptyPdfTrash(): Boolean {
+        var trashedIds = emptyList<String>()
+        val removed = updateIndex { items ->
+            trashedIds = items.filter { it.isDeleted }.map { it.id }
+            items.filterNot { it.isDeleted }
+        }
+        if (removed) withStorage { trashedIds.forEach { deleteFilesOf(it) } }
+        return removed
+    }
+
+    private fun deleteFilesOf(pdfId: String) {
+        pdfFileFor(pdfId).delete()
+        annotationsFileFor(pdfId).delete()
+        tempPdfFileFor(pdfId).delete()
+    }
+
+    suspend fun loadAnnotations(pdfId: String): Map<Int, List<PdfStroke>> = withStorage {
+        if (!cryptoManager.isUnlocked) return@withStorage emptyMap()
         val file = annotationsFileFor(pdfId)
-        if (!file.exists()) return@withContext emptyMap()
+        if (!file.exists()) return@withStorage emptyMap()
         try {
             val jsonStr = cryptoManager.decryptString(file.readText(Charsets.UTF_8))
             val root = JSONObject(jsonStr)
@@ -360,8 +401,8 @@ class PdfStorageManager(
     suspend fun saveAnnotations(
         pdfId: String,
         annotations: Map<Int, List<PdfStroke>>
-    ) = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked) return@withContext
+    ) = withStorage {
+        if (!cryptoManager.isUnlocked) return@withStorage
         try {
             val nonEmpty = annotations.filterValues { it.isNotEmpty() }
             if (nonEmpty.isEmpty()) {
@@ -390,11 +431,14 @@ class PdfStorageManager(
                     root.put(pageIdx.toString(), strokeArr)
                 }
                 val encrypted = cryptoManager.encryptString(root.toString())
-                annotationsFileFor(pdfId).writeText(encrypted, Charsets.UTF_8)
+                VaultFileManager.writeAtomically(
+                    annotationsFileFor(pdfId),
+                    encrypted.toByteArray(Charsets.UTF_8)
+                )
             }
 
             // Update metadata hasAnnotations flag and updatedAt
-            val current = loadPdfList()
+            val current = readIndex()
             val hasAny = nonEmpty.isNotEmpty()
             val updated = current.map { item ->
                 if (item.id == pdfId) item.copy(
@@ -402,7 +446,7 @@ class PdfStorageManager(
                     updatedAt = System.currentTimeMillis()
                 ) else item
             }
-            savePdfListSync(updated)
+            writeIndex(updated)
         } catch (e: Exception) {
             e.printStackTrace()
         }

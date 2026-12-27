@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -270,10 +271,6 @@ class VaultRepository(
         deletedNoteIds.add(noteId)
         decryptedNotesCache.remove(noteId)
         val entity = dao.getNoteById(noteId)
-        val folder = entity?.folder
-        val title = entity?.let {
-            try { cryptoManager.decryptString(it.encryptedTitle) } catch (_: Exception) { null }
-        }
         val attachments = dao.getAttachmentsForNote(noteId)
         attachments.forEach { att ->
             try {
@@ -285,8 +282,8 @@ class VaultRepository(
         }
         dao.deleteNoteById(noteId)
         dao.deleteAllAttachmentsForNote(noteId)
-        fileManager.deleteNoteMarkdownFile(noteId, folder, title)
-        fileManager.deleteEncryptedNoteFile(noteId, folder ?: "")
+        fileManager.deleteNoteMarkdownFile(noteId)
+        fileManager.deleteEncryptedNoteFile(noteId, entity?.folder ?: "")
     }
 
     suspend fun emptyNotesTrash() = withContext(Dispatchers.IO) {
@@ -326,38 +323,6 @@ class VaultRepository(
         }
     }
 
-    suspend fun reEncryptAllData(
-        oldDecryptString: (String) -> String,
-        newEncryptString: (String) -> String,
-        oldDecryptBytes: (ByteArray) -> ByteArray,
-        newEncryptBytes: (ByteArray) -> ByteArray
-    ) = withContext(Dispatchers.IO) {
-        val allNotes = dao.getAllNotesSnapshot()
-        for (entity in allNotes) {
-            val plainTitle = oldDecryptString(entity.encryptedTitle)
-            val plainContent = oldDecryptString(entity.encryptedContent)
-            val newEncTitle = newEncryptString(plainTitle)
-            val newEncContent = newEncryptString(plainContent)
-            dao.insertOrUpdateNote(
-                entity.copy(
-                    encryptedTitle = newEncTitle,
-                    encryptedContent = newEncContent
-                )
-            )
-            fileManager.writeEncryptedNoteFile(entity.id, entity.folder, "$newEncTitle\n$newEncContent")
-        }
-
-        val allAttachments = dao.getAllAttachments()
-        for (att in allAttachments) {
-            val attFile = File(fileManager.vaultDir, att.localRelativePath)
-            if (attFile.exists() && attFile.isFile) {
-                val plainBytes = oldDecryptBytes(attFile.readBytes())
-                attFile.writeBytes(newEncryptBytes(plainBytes))
-            }
-        }
-        decryptedNotesCache.clear()
-    }
-
     suspend fun renameFolder(oldFolder: String, newFolder: String) = withContext(Dispatchers.IO) {
         val cleanOld = oldFolder.trim()
         val cleanNew = newFolder.trim()
@@ -371,8 +336,16 @@ class VaultRepository(
     suspend fun syncAllNotesToMarkdown() = withContext(Dispatchers.IO) {
         val allEntities = dao.getAllNotesSnapshot()
         for (entity in allEntities) {
-            val title = try { cryptoManager.decryptString(entity.encryptedTitle) } catch (e: Exception) { "Nota" }
-            val content = try { cryptoManager.decryptString(entity.encryptedContent) } catch (e: Exception) { "" }
+            val title: String
+            val content: String
+            try {
+                title = cryptoManager.decryptString(entity.encryptedTitle)
+                content = cryptoManager.decryptString(entity.encryptedContent)
+            } catch (e: Exception) {
+                // Never replace a good .md with an empty one because the note could not be read
+                e.printStackTrace()
+                continue
+            }
             val tags = if (entity.tagsCsv.isNotBlank()) entity.tagsCsv.split(",") else emptyList()
             fileManager.writeNoteMarkdownFile(
                 id = entity.id,
@@ -405,7 +378,9 @@ class VaultRepository(
 
     suspend fun addAttachment(noteId: String, uri: Uri, originalFileName: String): NoteAttachment? = withContext(Dispatchers.IO) {
         val attId = UUID.randomUUID().toString()
-        val attachment = fileManager.saveAttachment(attId, uri, originalFileName) ?: return@withContext null
+        val attachment = fileManager.storageMutex.withLock {
+            fileManager.saveAttachment(attId, uri, originalFileName)
+        } ?: return@withContext null
         val entity = AttachmentEntity(
             id = attId,
             noteId = noteId,
@@ -421,7 +396,9 @@ class VaultRepository(
 
     suspend fun addAttachmentFromBytes(noteId: String, bytes: ByteArray, fileName: String, mimeType: String): NoteAttachment? = withContext(Dispatchers.IO) {
         val attId = UUID.randomUUID().toString()
-        val attachment = fileManager.saveAttachmentBytes(attId, bytes, fileName, mimeType) ?: return@withContext null
+        val attachment = fileManager.storageMutex.withLock {
+            fileManager.saveAttachmentBytes(attId, bytes, fileName, mimeType)
+        } ?: return@withContext null
         val entity = AttachmentEntity(
             id = attId,
             noteId = noteId,

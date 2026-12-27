@@ -28,6 +28,7 @@
     <string name="folder_imported">Imported</string>
     <string name="default_untitled_note">Untitled note</string>
     <string name="status_folder_updated">Folder updated: %1$s</string>
+    <string name="status_folder_move_error">Could not move the vault. The previous folder is still in use.</string>
     <string name="status_notes_synced">Notes synced to .md format</string>
     <string name="status_note_deleted">Note deleted</string>
     <string name="default_note_with_attachment">Note with attachment</string>
@@ -282,13 +283,13 @@
     <string name="security_autolock_15m">After 15 minutes</string>
     <string name="security_autolock_never">Never</string>
     <string name="security_change_password_title">Change master password</string>
-    <string name="security_change_password_desc">Re-encrypts all notes, attachments, PDFs, and canvases with your new password.</string>
+    <string name="security_change_password_desc">Your data stays encrypted with the same key, which is now protected by your new password.</string>
     <string name="security_current_password">Current password</string>
     <string name="security_new_password">New password</string>
     <string name="security_confirm_password">Confirm new password</string>
     <string name="security_passwords_mismatch">New passwords do not match</string>
-    <string name="security_password_changed_ok">Master password updated and vault re-encrypted</string>
-    <string name="security_password_change_error">Could not re-encrypt vault. Password unchanged.</string>
+    <string name="security_password_changed_ok">Master password updated</string>
+    <string name="security_password_change_error">Could not change the password. The previous one still works.</string>
 
     <!-- Document Scanner -->
     <string name="scanner_title">Document Scanner</string>

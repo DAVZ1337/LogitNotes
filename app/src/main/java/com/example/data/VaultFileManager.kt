@@ -10,9 +10,14 @@ import com.example.model.Note
 import com.example.model.NoteAttachment
 import com.example.security.CryptoManager
 import com.example.ui.LocaleHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,6 +29,31 @@ class VaultFileManager(
     private val cryptoManager: CryptoManager
 ) {
     private val prefs = context.getSharedPreferences("vault_storage_prefs", Context.MODE_PRIVATE)
+
+    /**
+     * Serializes every write to the encrypted storage (attachments, PDFs, canvases) and the
+     * relocation of the vault. Not reentrant.
+     */
+    val storageMutex = Mutex()
+
+    companion object {
+        private const val MD_PATH_PREFIX = "note_md_path_"
+        private val PRIVATE_DIRS = listOf(".attachments", ".pdfs", ".canvases", ".encrypted")
+
+        /** Replaces [file] in one step, so readers never see it empty or half written. */
+        fun writeAtomically(file: File, bytes: ByteArray) {
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            try {
+                FileOutputStream(tmp).use { out ->
+                    out.write(bytes)
+                    out.fd.sync()
+                }
+                if (!tmp.renameTo(file)) throw IOException("Could not replace ${file.name}")
+            } finally {
+                tmp.delete()
+            }
+        }
+    }
 
     private fun localizedContext(): Context = LocaleHelper.applySavedLocale(context)
 
@@ -83,8 +113,8 @@ class VaultFileManager(
             .apply()
     }
 
-    fun setVaultLocation(type: String, customPath: String? = null) {
-        val targetPath = when (type) {
+    private fun resolveLocationPath(type: String, customPath: String?): String {
+        return when (type) {
             "DOCUMENTS" -> {
                 val base = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "LogitNotes")
                 val dir = try {
@@ -117,12 +147,75 @@ class VaultFileManager(
                 dir.absolutePath
             }
         }
+    }
 
-        prefs.edit()
+    /** Sets the location of a vault that has no data yet. */
+    fun setVaultLocation(type: String, customPath: String? = null) {
+        saveLocation(type, resolveLocationPath(type, customPath))
+    }
+
+    private fun saveLocation(type: String, path: String): Boolean {
+        return prefs.edit()
             .putString("vault_storage_type", type)
-            .putString("vault_storage_path", targetPath)
+            .putString("vault_storage_path", path)
             .remove("vault_tree_uri")
-            .apply()
+            .commit()
+    }
+
+    /**
+     * Moves an existing vault. The encrypted files are copied and checked first, and the originals
+     * are only deleted once the new location is saved.
+     *
+     * @return false if the move failed, in which case the previous location is still in use.
+     */
+    suspend fun changeVaultLocation(type: String, customPath: String? = null): Boolean =
+        storageMutex.withLock {
+            withContext(Dispatchers.IO) {
+                val copies = mutableListOf<Pair<File, File>>()
+                try {
+                    val oldRoot = vaultDir
+                    val targetPath = resolveLocationPath(type, customPath)
+                    copyPrivateData(oldRoot, File(targetPath), copies)
+                    if (!saveLocation(type, targetPath)) throw IOException("Could not save location")
+                    copies.forEach { (source, _) -> source.delete() }
+                    true
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    copies.forEach { (_, copy) -> copy.delete() }
+                    false
+                }
+            }
+        }
+
+    private fun copyPrivateData(oldRoot: File, newRoot: File, copies: MutableList<Pair<File, File>>) {
+        for (name in PRIVATE_DIRS) {
+            val preferred = File(oldRoot, name)
+            // PDFs and canvases live in internal storage when the vault folder is not writable
+            val sourceDir = if (preferred.exists() && preferred.canWrite()) {
+                preferred
+            } else {
+                File(context.filesDir, "LogitNotes/$name")
+            }
+            val targetDir = File(newRoot, name)
+            if (!sourceDir.exists() || sourceDir.canonicalPath == targetDir.canonicalPath) continue
+
+            val sources = sourceDir.listFiles() ?: throw IOException("Could not list $name")
+            if (sources.isEmpty()) continue
+            if (!targetDir.exists() && !targetDir.mkdirs()) throw IOException("Could not create $name")
+
+            for (source in sources) {
+                if (!source.isFile || source.name.endsWith(".tmp")) continue
+                val target = File(targetDir, source.name)
+                if (target.exists()) {
+                    // Left behind by an older version that did not move files: keep it, never overwrite
+                    val aside = File(targetDir, "${source.name}.old-${System.currentTimeMillis()}")
+                    if (!target.renameTo(aside)) throw IOException("Could not keep ${source.name}")
+                }
+                copies.add(source to target)
+                source.copyTo(target)
+                if (target.length() != source.length()) throw IOException("Incomplete copy of ${source.name}")
+            }
+        }
     }
 
     val vaultDir: File
@@ -183,13 +276,12 @@ class VaultFileManager(
             val updatedStr = dateFormat.format(Date(updatedAt))
             val tagsStr = if (tags.isNotEmpty()) tags.joinToString(", ", "[", "]") { "\"$it\"" } else "[]"
 
-            val sanitizedTitle = sanitizeFileName(title.ifBlank { "nota_${id.take(6)}" })
-            val fileName = "$sanitizedTitle.md"
-            val newFile = File(targetFolder, fileName)
+            val newFile = chooseMarkdownFile(targetFolder, id, title)
+            val fileName = newFile.name
 
             // Remove old local file if title or folder changed
-            val oldRelativePath = prefs.getString("note_md_path_$id", null)
-            if (oldRelativePath != null) {
+            val oldRelativePath = prefs.getString(MD_PATH_PREFIX + id, null)
+            if (oldRelativePath != null && !isMarkdownPathOfAnotherNote(id, oldRelativePath)) {
                 val oldFile = File(vaultDir, oldRelativePath)
                 if (oldFile.exists() && oldFile.absolutePath != newFile.absolutePath) {
                     oldFile.delete()
@@ -215,7 +307,7 @@ class VaultFileManager(
             // 1. Write to local file
             newFile.writeText(markdownText, Charsets.UTF_8)
             val relativePath = newFile.relativeTo(vaultDir).path
-            prefs.edit().putString("note_md_path_$id", relativePath).apply()
+            prefs.edit().putString(MD_PATH_PREFIX + id, relativePath).apply()
 
             // 2. If user selected a custom SAF tree folder via File Explorer, sync into it as well!
             val treeUri = getVaultTreeUri()
@@ -250,84 +342,43 @@ class VaultFileManager(
         }
     }
 
+    /** Compared ignoring case, because Android shared storage is case-insensitive. */
+    private fun isMarkdownPathOfAnotherNote(id: String, relativePath: String): Boolean {
+        val ownKey = MD_PATH_PREFIX + id
+        return prefs.all.any { (key, value) ->
+            key.startsWith(MD_PATH_PREFIX) && key != ownKey &&
+                    (value as? String).equals(relativePath, ignoreCase = true)
+        }
+    }
+
+    /** Uses "title.md" when it is free, or a name with the note id when another file has it. */
+    private fun chooseMarkdownFile(targetFolder: File, id: String, title: String): File {
+        val baseName = sanitizeFileName(title.ifBlank { "nota_${id.take(6)}" })
+        val plain = File(targetFolder, "$baseName.md")
+        val plainPath = plain.relativeTo(vaultDir).path
+        val isOwn = plainPath.equals(prefs.getString(MD_PATH_PREFIX + id, null), ignoreCase = true)
+        val isFree = !isMarkdownPathOfAnotherNote(id, plainPath) && (isOwn || !plain.exists())
+        return if (isFree) plain else File(targetFolder, "${baseName}_${id.take(8)}.md")
+    }
+
     /**
-     * Deletes the Markdown file corresponding to the note across all folders and SAF storage
+     * Deletes the Markdown file written for this note, and only that one, locally and in SAF storage
      */
-    fun deleteNoteMarkdownFile(id: String, folder: String? = null, title: String? = null) {
+    fun deleteNoteMarkdownFile(id: String) {
         try {
-            // 1. Delete by saved relative path
-            val relativePath = prefs.getString("note_md_path_$id", null)
-            if (relativePath != null) {
-                val file = File(vaultDir, relativePath)
-                if (file.exists()) {
-                    file.delete()
-                }
-                prefs.edit().remove("note_md_path_$id").apply()
+            val relativePath = prefs.getString(MD_PATH_PREFIX + id, null) ?: return
+            val isShared = isMarkdownPathOfAnotherNote(id, relativePath)
+            prefs.edit().remove(MD_PATH_PREFIX + id).apply()
+            if (isShared) return
+
+            File(vaultDir, relativePath).delete()
+
+            val treeUri = getVaultTreeUri() ?: return
+            var doc = DocumentFile.fromTreeUri(context, treeUri)
+            for (segment in relativePath.split('/', '\\')) {
+                doc = doc?.findFile(segment)
             }
-
-            // 2. Check in specific folder directory if given
-            if (folder != null) {
-                val folderDir = File(vaultDir, sanitizeFolderName(folder))
-                if (folderDir.exists()) {
-                    if (title != null) {
-                        val titleFile = File(folderDir, "${sanitizeFileName(title)}.md")
-                        if (titleFile.exists()) titleFile.delete()
-                    }
-                    val idFile = File(folderDir, "nota_${id.take(6)}.md")
-                    if (idFile.exists()) idFile.delete()
-                }
-            }
-
-            // 3. Check in root vaultDir
-            if (title != null) {
-                val rootTitle = File(vaultDir, "${sanitizeFileName(title)}.md")
-                if (rootTitle.exists()) rootTitle.delete()
-            }
-            val rootId = File(vaultDir, "nota_${id.take(6)}.md")
-            if (rootId.exists()) rootId.delete()
-
-            // 4. Scan all subdirectories in vaultDir in case it was in another folder or imported
-            vaultDir.listFiles()?.forEach { sub ->
-                if (sub.isDirectory && sub.name != ".encrypted" && sub.name != ".attachments") {
-                    if (title != null) {
-                        val titleFile = File(sub, "${sanitizeFileName(title)}.md")
-                        if (titleFile.exists()) titleFile.delete()
-                    }
-                    val idFile = File(sub, "nota_${id.take(6)}.md")
-                    if (idFile.exists()) idFile.delete()
-                }
-            }
-
-            // 5. Delete from external SAF Tree if configured
-            val treeUri = getVaultTreeUri()
-            if (treeUri != null) {
-                val rootDoc = DocumentFile.fromTreeUri(context, treeUri)
-                val fileName = relativePath?.substringAfterLast('/')
-                    ?: (title?.let { "${sanitizeFileName(it)}.md" } ?: "nota_${id.take(6)}.md")
-                if (rootDoc != null && rootDoc.canWrite()) {
-                    rootDoc.findFile(fileName)?.delete()
-                    if (title != null) rootDoc.findFile("${sanitizeFileName(title)}.md")?.delete()
-                    rootDoc.findFile("nota_${id.take(6)}.md")?.delete()
-
-                    if (folder != null) {
-                        val subDoc = rootDoc.findFile(sanitizeFolderName(folder))
-                        if (subDoc != null && subDoc.isDirectory) {
-                            subDoc.findFile(fileName)?.delete()
-                            if (title != null) subDoc.findFile("${sanitizeFileName(title)}.md")?.delete()
-                            subDoc.findFile("nota_${id.take(6)}.md")?.delete()
-                        }
-                    }
-
-                    // Check all subdirectories
-                    rootDoc.listFiles().forEach { sub ->
-                        if (sub.isDirectory) {
-                            sub.findFile(fileName)?.delete()
-                            if (title != null) sub.findFile("${sanitizeFileName(title)}.md")?.delete()
-                            sub.findFile("nota_${id.take(6)}.md")?.delete()
-                        }
-                    }
-                }
-            }
+            if (doc?.isFile == true) doc.delete()
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -368,7 +419,7 @@ class VaultFileManager(
             }
 
             // Update cached relative paths in SharedPreferences
-            val allKeys = prefs.all.keys.filter { it.startsWith("note_md_path_") }
+            val allKeys = prefs.all.keys.filter { it.startsWith(MD_PATH_PREFIX) }
             val editor = prefs.edit()
             for (key in allKeys) {
                 val path = prefs.getString(key, null)
@@ -390,7 +441,7 @@ class VaultFileManager(
         try {
             val encDir = File(vaultDir, ".encrypted").apply { if (!exists()) mkdirs() }
             val noteFile = File(encDir, "$id.vault")
-            noteFile.writeText(encryptedPayload, Charsets.UTF_8)
+            writeAtomically(noteFile, encryptedPayload.toByteArray(Charsets.UTF_8))
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -418,7 +469,7 @@ class VaultFileManager(
             val encryptedBytes = cryptoManager.encryptBytes(rawBytes)
 
             val destFile = File(attachmentsDir, "$attachmentId.bin")
-            destFile.writeBytes(encryptedBytes)
+            writeAtomically(destFile, encryptedBytes)
 
             val mimeType = context.contentResolver.getType(inputUri) ?: "application/octet-stream"
 
@@ -443,7 +494,7 @@ class VaultFileManager(
         return try {
             val encryptedBytes = cryptoManager.encryptBytes(rawBytes)
             val destFile = File(attachmentsDir, "$attachmentId.bin")
-            destFile.writeBytes(encryptedBytes)
+            writeAtomically(destFile, encryptedBytes)
 
             NoteAttachment(
                 id = attachmentId,

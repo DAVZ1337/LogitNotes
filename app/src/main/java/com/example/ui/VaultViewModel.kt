@@ -28,8 +28,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
@@ -286,24 +287,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             _isChangingPassword.value = true
             try {
-                val rotation = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    cryptoManager.beginPasswordChange(currentPassword, newPassword)
+                val changed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    cryptoManager.changePassword(currentPassword, newPassword)
                 }
-                if (rotation == null) {
+                if (!changed) {
                     onResult(false, locCtx.getString(R.string.error_wrong_password))
                     return@launch
                 }
-                val oldDecStr: (String) -> String = { cryptoManager.decryptStringWithKey(it, rotation.oldKey) }
-                val newEncStr: (String) -> String = { cryptoManager.encryptStringWithKey(it, rotation.newKey) }
-                val oldDecBytes: (ByteArray) -> ByteArray = { cryptoManager.decryptBytesWithKey(it, rotation.oldKey) }
-                val newEncBytes: (ByteArray) -> ByteArray = { cryptoManager.encryptBytesWithKey(it, rotation.newKey) }
-
-                repository.reEncryptAllData(oldDecStr, newEncStr, oldDecBytes, newEncBytes)
-                pdfStorageManager.reEncryptAllPdfs(oldDecStr, newEncStr, oldDecBytes, newEncBytes)
-                canvasStorageManager.reEncryptAllCanvases(oldDecStr, newEncStr)
-                cryptoManager.commitPasswordChange(rotation)
-                refreshPdfList()
-                refreshVaultStats()
                 onResult(true, locCtx.getString(R.string.security_password_changed_ok))
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -354,7 +344,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _vaultStorageType.value = fileManager.getVaultLocationType()
         viewModelScope.launch {
             _isSaving.value = true
-            repository.syncAllNotesToMarkdown()
+            saveMutex.withLock { repository.syncAllNotesToMarkdown() }
             _isSaving.value = false
             refreshVaultStats()
             _statusMessage.value = localizedContext().getString(R.string.status_folder_configured, _vaultStoragePath.value)
@@ -438,8 +428,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             _isSaving.value = true
-            repository.renameFolder(cleanOld, cleanNew)
-            _pdfDocuments.value = pdfStorageManager.renameFolder(cleanOld, cleanNew)
+            saveMutex.withLock { repository.renameFolder(cleanOld, cleanNew) }
+            pdfStorageManager.renameFolder(cleanOld, cleanNew)
+            refreshPdfList()
 
             val currentCustom = _customFolders.value.filterNot { it.equals(cleanOld, ignoreCase = true) }.toMutableList()
             currentCustom.add(cleanNew)
@@ -462,7 +453,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteFolder(folderName: String) {
         val clean = folderName.trim()
         viewModelScope.launch {
-            repository.renameFolder(clean, "General")
+            saveMutex.withLock { repository.renameFolder(clean, "General") }
             val currentCustom = _customFolders.value.filterNot { it.equals(clean, ignoreCase = true) }
             _customFolders.value = currentCustom
             appPrefs.edit().putString("custom_folders", currentCustom.joinToString(",")).apply()
@@ -485,11 +476,26 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private var isDeletingNote = false
 
     private var loadNoteJob: kotlinx.coroutines.Job? = null
-    private var hasUnsavedChanges = false
+
+    // Every edit gets a new revision, so a save that finishes late only marks as saved what it
+    // actually wrote. The session changes each time a note is opened, so that a late save of one
+    // note never touches the state of the next one.
+    private var editRevision = 0L
+    private var savedRevision = 0L
+    private var editSession = 0L
+    private var hasUnsavedChanges: Boolean
+        get() = editRevision != savedRevision
+        set(value) {
+            if (value) editRevision++ else savedRevision = editRevision
+        }
+
+    // Runs note writes one at a time and in order
+    private val saveMutex = Mutex()
 
     // Note Editing
     private fun loadNote(noteId: String?) {
         isDeletingNote = false
+        editSession++
         hasUnsavedChanges = false
         loadNoteJob?.cancel()
         val targetId = noteId ?: java.util.UUID.randomUUID().toString()
@@ -509,7 +515,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             _currentNoteHasCanvas.value = canvasStorageManager.hasCanvas(noteId)
             loadNoteJob = viewModelScope.launch {
-                val note = repository.getDecryptedNoteById(noteId)
+                // Wait for pending saves, or a note reopened quickly would show its previous text
+                val note = saveMutex.withLock { repository.getDecryptedNoteById(noteId) }
                 if (note != null) {
                     _noteTitle.value = note.title
                     _noteContent.value = note.content
@@ -583,8 +590,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _isPreviewMode.value = !_isPreviewMode.value
     }
 
-    private var saveJob: kotlinx.coroutines.Job? = null
-
     fun saveCurrentNote() {
         if (!_isUnlocked.value || isDeletingNote || !hasUnsavedChanges) return
         val title = _noteTitle.value.trim()
@@ -598,44 +603,66 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val currentTags = _noteTags.value
         val isPinned = _noteIsPinned.value
 
-        saveJob?.cancel()
-        saveJob = viewModelScope.launch {
-            _isSaving.value = true
-            val savedId = repository.saveNote(
-                id = currentId,
-                title = finalTitle,
-                content = content,
-                folder = currentFolder,
-                tags = currentTags,
-                isPinned = isPinned
-            )
-            if (!isDeletingNote && isActive) {
-                hasUnsavedChanges = false
-                _editingNoteId.value = savedId
-                _lastSavedTime.value = System.currentTimeMillis()
+        val session = editSession
+        val revision = editRevision
+
+        viewModelScope.launch {
+            saveMutex.withLock {
+                // An earlier save in the queue already wrote this revision
+                if (session == editSession && revision <= savedRevision) return@withLock
+                _isSaving.value = true
+                try {
+                    val savedId = repository.saveNote(
+                        id = currentId,
+                        title = finalTitle,
+                        content = content,
+                        folder = currentFolder,
+                        tags = currentTags,
+                        isPinned = isPinned
+                    )
+                    if (session == editSession && !isDeletingNote) {
+                        savedRevision = maxOf(savedRevision, revision)
+                        if (currentId == null) _editingNoteId.value = savedId
+                        _lastSavedTime.value = System.currentTimeMillis()
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The revision stays unsaved, so the next save tries again
+                    e.printStackTrace()
+                } finally {
+                    _isSaving.value = false
+                }
             }
-            _isSaving.value = false
             refreshVaultStats()
         }
     }
 
     fun setVaultStorageLocation(type: String, customPath: String? = null) {
-        fileManager.setVaultLocation(type, customPath)
-        _vaultStoragePath.value = fileManager.getVaultStoragePath()
-        _vaultStorageType.value = fileManager.getVaultLocationType()
         viewModelScope.launch {
             _isSaving.value = true
-            repository.syncAllNotesToMarkdown()
+            val moved = saveMutex.withLock {
+                fileManager.changeVaultLocation(type, customPath).also { ok ->
+                    if (ok) repository.syncAllNotesToMarkdown()
+                }
+            }
             _isSaving.value = false
+            _vaultStoragePath.value = fileManager.getVaultStoragePath()
+            _vaultStorageType.value = fileManager.getVaultLocationType()
             refreshVaultStats()
-            _statusMessage.value = localizedContext().getString(R.string.status_folder_updated, _vaultStoragePath.value)
+            refreshPdfList()
+            _statusMessage.value = if (moved) {
+                localizedContext().getString(R.string.status_folder_updated, _vaultStoragePath.value)
+            } else {
+                localizedContext().getString(R.string.status_folder_move_error)
+            }
         }
     }
 
     fun syncAllNotesToMarkdown() {
         viewModelScope.launch {
             _isSaving.value = true
-            repository.syncAllNotesToMarkdown()
+            saveMutex.withLock { repository.syncAllNotesToMarkdown() }
             _isSaving.value = false
             _statusMessage.value = localizedContext().getString(R.string.status_notes_synced)
         }
@@ -644,7 +671,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteCurrentNote() {
         isDeletingNote = true
         hasUnsavedChanges = false
-        saveJob?.cancel()
         loadNoteJob?.cancel()
         val id = _editingNoteId.value
         _editingNoteId.value = null
@@ -653,7 +679,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _currentScreen.value = Screen.VaultList
         if (id != null) {
             viewModelScope.launch {
-                repository.deleteNote(id)
+                // After any save in progress, which would otherwise bring the note back
+                saveMutex.withLock { repository.deleteNote(id) }
                 refreshVaultStats()
                 _statusMessage.value = localizedContext().getString(R.string.status_note_deleted)
                 isDeletingNote = false
@@ -664,7 +691,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteNote(noteId: String) {
-        saveJob?.cancel()
         loadNoteJob?.cancel()
         if (_editingNoteId.value == noteId) {
             isDeletingNote = true
@@ -675,7 +701,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _currentScreen.value = Screen.VaultList
         }
         viewModelScope.launch {
-            repository.deleteNote(noteId)
+            saveMutex.withLock { repository.deleteNote(noteId) }
             refreshVaultStats()
             _statusMessage.value = localizedContext().getString(R.string.status_note_deleted)
             isDeletingNote = false

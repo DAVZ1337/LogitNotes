@@ -28,6 +28,7 @@
     <string name="folder_imported">Importadas</string>
     <string name="default_untitled_note">Nota sin título</string>
     <string name="status_folder_updated">Carpeta actualizada: %1$s</string>
+    <string name="status_folder_move_error">No se pudo mover la bóveda. Se sigue usando la carpeta anterior.</string>
     <string name="status_notes_synced">Notas sincronizadas en formato .md</string>
     <string name="status_note_deleted">Nota eliminada</string>
     <string name="default_note_with_attachment">Nota con adjunto</string>
@@ -282,13 +283,13 @@
     <string name="security_autolock_15m">Tras 15 minutos</string>
     <string name="security_autolock_never">Nunca</string>
     <string name="security_change_password_title">Cambiar contraseña maestra</string>
-    <string name="security_change_password_desc">Vuelve a cifrar todas tus notas, adjuntos, PDFs y lienzos con tu nueva contraseña.</string>
+    <string name="security_change_password_desc">Tus datos siguen cifrados con la misma clave, que pasa a estar protegida con la nueva contraseña.</string>
     <string name="security_current_password">Contraseña actual</string>
     <string name="security_new_password">Nueva contraseña</string>
     <string name="security_confirm_password">Confirmar nueva contraseña</string>
     <string name="security_passwords_mismatch">Las contraseñas nuevas no coinciden</string>
-    <string name="security_password_changed_ok">Contraseña cambiada y bóveda recifrada</string>
-    <string name="security_password_change_error">No se pudo recifrar la bóveda. Se mantiene la contraseña anterior.</string>
+    <string name="security_password_changed_ok">Contraseña cambiada</string>
+    <string name="security_password_change_error">No se pudo cambiar la contraseña. Se mantiene la anterior.</string>
 
     <!-- Escáner de documentos -->
     <string name="scanner_title">Escáner</string>

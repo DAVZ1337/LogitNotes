@@ -28,6 +28,7 @@
     <string name="folder_imported">Importadas</string>
     <string name="default_untitled_note">Nota sem título</string>
     <string name="status_folder_updated">Pasta atualizada: %1$s</string>
+    <string name="status_folder_move_error">Não foi possível mover o cofre. A pasta anterior continua em uso.</string>
     <string name="status_notes_synced">Notas sincronizadas no formato .md</string>
     <string name="status_note_deleted">Nota eliminada</string>
     <string name="default_note_with_attachment">Nota com anexo</string>
@@ -274,13 +275,13 @@
     <string name="security_autolock_15m">Após 15 min</string>
     <string name="security_autolock_never">Nunca</string>
     <string name="security_change_password_title">Alterar palavra-passe</string>
-    <string name="security_change_password_desc">Volta a encriptar todas as notas, anexos, PDFs e telas.</string>
+    <string name="security_change_password_desc">Os seus dados continuam encriptados com a mesma chave, agora protegida pela nova palavra-passe.</string>
     <string name="security_current_password">Palavra-passe atual</string>
     <string name="security_new_password">Nova palavra-passe</string>
     <string name="security_confirm_password">Confirmar</string>
     <string name="security_passwords_mismatch">As palavras-passe não coincidem</string>
     <string name="security_password_changed_ok">Palavra-passe atualizada</string>
-    <string name="security_password_change_error">Erro ao reencriptar.</string>
+    <string name="security_password_change_error">Não foi possível alterar a palavra-passe. A anterior continua válida.</string>
     <string name="scanner_title">Scanner</string>
     <string name="scanner_chip_label">Digitalizar</string>
     <string name="scanner_default_title_prefix">Scan</string>

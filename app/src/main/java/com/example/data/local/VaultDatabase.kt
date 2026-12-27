@@ -15,12 +15,13 @@ abstract class VaultDatabase : RoomDatabase() {
 
         fun getDatabase(context: Context): VaultDatabase {
             return INSTANCE ?: synchronized(this) {
+                // No destructive fallback: raising the version without a Migration must fail in
+                // development instead of silently erasing the user's notes.
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     VaultDatabase::class.java,
                     "vault_secure_notes.db"
-                ).fallbackToDestructiveMigration()
-                    .build()
+                ).build()
                 INSTANCE = instance
                 instance
             }
