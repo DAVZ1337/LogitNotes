@@ -56,7 +56,7 @@ jobs:
           notes="$RUNNER_TEMP/notes.md"
           cat "fastlane/metadata/android/es-ES/changelogs/$code.txt" > "$notes"
           if [ "$version" = "3.5.1" ]; then
-            printf '\n**⚠️ Exporta tus notas antes de actualizar.** Las versiones anteriores tenían otra firma: hay que desinstalarlas para instalar esta, y al hacerlo se borran sus datos. A partir de ahora la firma será siempre la misma.\n' >> "$notes"
+            printf '\n**⚠️ Guarda tus datos antes de actualizar.** Las versiones anteriores tenían otra firma: hay que desinstalarlas para instalar esta, y al hacerlo se borran sus datos. En Ajustes, exporta la bóveda (.zip): incluye notas y adjuntos, pero no los PDF ni los lienzos, que hay que exportar uno a uno. Después, las notas se importan de una en una (.md). A partir de ahora la firma será siempre la misma.\n' >> "$notes"
           fi
           gh release create "$version" "$apk" --draft --target "$GITHUB_SHA" \
             --title "LogitNotes v$version" --notes-file "$notes"
