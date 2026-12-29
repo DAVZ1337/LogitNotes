@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.vaultnotes.zqmvx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
-    versionName = "2.5.0"
+    versionCode = 5
+    versionName = "3.5.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

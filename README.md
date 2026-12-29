@@ -119,7 +119,7 @@ Para generar una versión de lanzamiento:
 
 ## 📜 Licencia
 
-LogitNotes se distribuye bajo la licencia **Apache License 2.0**.
+LogitNotes se distribuye bajo la licencia **MIT**.
 
 Consulta el archivo `LICENSE` del repositorio para obtener más información.
 

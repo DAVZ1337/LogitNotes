@@ -1,0 +1,2 @@
+• Fixes loss and mix-ups of notes, PDFs and attachments
+• Safer master password change
