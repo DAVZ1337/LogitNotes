@@ -39,6 +39,7 @@ class CryptoManager(context: Context) {
 
         private const val PREF_VAULT_INITIALIZED = "vault_initialized"
         private const val PREF_MASTER_SALT = "master_salt"
+        private const val PREF_WRAPPED_DATA_KEY = "wrapped_data_key"
         private const val PREF_CANARY_ENCRYPTED = "canary_encrypted"
         private const val PREF_BIOMETRIC_ENABLED = "biometric_enabled"
         private const val PREF_BIOMETRIC_WRAPPED_KEY = "biometric_wrapped_key"
@@ -50,12 +51,6 @@ class CryptoManager(context: Context) {
         private const val KEYSTORE_ALIAS = "logitnotes_biometric_wrap_key"
         private const val CANARY_TEXT = "VAULT_NOTES_CANARY_2026_VALID"
     }
-
-    data class PasswordRotation(
-        val oldKey: SecretKey,
-        val newKey: SecretKey,
-        val newSalt: ByteArray
-    )
 
     val isVaultInitialized: Boolean
         get() = prefs.getBoolean(PREF_VAULT_INITIALIZED, false)
@@ -98,6 +93,7 @@ class CryptoManager(context: Context) {
                 .putString("vault_name", name.trim().ifBlank { "Mi Bóveda" })
                 .putString(PREF_MASTER_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
                 .putString(PREF_CANARY_ENCRYPTED, canaryEncrypted)
+                .remove(PREF_WRAPPED_DATA_KEY)
                 .putBoolean(PREF_BIOMETRIC_ENABLED, enableBiometric)
 
             if (enableBiometric) {
@@ -123,24 +119,36 @@ class CryptoManager(context: Context) {
      * Unlocks the vault using the user master password.
      */
     fun unlockWithPassword(masterPassword: String): Boolean {
-        try {
-            val saltBase64 = prefs.getString(PREF_MASTER_SALT, null) ?: return false
-            val canaryEncrypted = prefs.getString(PREF_CANARY_ENCRYPTED, null) ?: return false
-            val salt = Base64.decode(saltBase64, Base64.NO_WRAP)
-
-            val derivedKey = deriveKey(masterPassword.toCharArray(), salt)
-            val decryptedCanaryBytes = decryptInternal(canaryEncrypted, derivedKey) ?: return false
-            val decryptedCanary = String(decryptedCanaryBytes, Charsets.UTF_8)
-
-            if (decryptedCanary == CANARY_TEXT) {
-                activeSessionKey = derivedKey
-                return true
-            }
-            return false
+        return try {
+            val dataKey = resolveDataKey(masterPassword) ?: return false
+            activeSessionKey = dataKey
+            true
         } catch (e: Exception) {
             e.printStackTrace()
-            return false
+            false
         }
+    }
+
+    /**
+     * Returns the key that encrypts the vault data, or null if the password is wrong.
+     *
+     * Until the password is changed for the first time, the data key is the password-derived key
+     * itself. After that, the data key is stored wrapped with the key derived from the password.
+     */
+    private fun resolveDataKey(masterPassword: String): SecretKey? {
+        val saltBase64 = prefs.getString(PREF_MASTER_SALT, null) ?: return null
+        val canaryEncrypted = prefs.getString(PREF_CANARY_ENCRYPTED, null) ?: return null
+        val passwordKey = deriveKey(masterPassword.toCharArray(), Base64.decode(saltBase64, Base64.NO_WRAP))
+
+        val wrappedDataKey = prefs.getString(PREF_WRAPPED_DATA_KEY, null)
+        val dataKey = if (wrappedDataKey == null) {
+            passwordKey
+        } else {
+            SecretKeySpec(decryptInternal(wrappedDataKey, passwordKey) ?: return null, KEY_ALGORITHM)
+        }
+
+        val canary = decryptInternal(canaryEncrypted, dataKey) ?: return null
+        return if (String(canary, Charsets.UTF_8) == CANARY_TEXT) dataKey else null
     }
 
     /**
@@ -184,79 +192,24 @@ class CryptoManager(context: Context) {
         editor.apply()
     }
 
-    fun verifyPassword(password: String): Boolean {
-        return try {
-            val saltBase64 = prefs.getString(PREF_MASTER_SALT, null) ?: return false
-            val canaryEncrypted = prefs.getString(PREF_CANARY_ENCRYPTED, null) ?: return false
-            val salt = Base64.decode(saltBase64, Base64.NO_WRAP)
-            val derivedKey = deriveKey(password.toCharArray(), salt)
-            val decryptedCanaryBytes = decryptInternal(canaryEncrypted, derivedKey) ?: return false
-            String(decryptedCanaryBytes, Charsets.UTF_8) == CANARY_TEXT
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    fun beginPasswordChange(currentPassword: String, newPassword: String): PasswordRotation? {
-        if (newPassword.length < 4) return null
-        if (!verifyPassword(currentPassword)) return null
-        val oldKey = activeSessionKey ?: return null
+    /**
+     * Changes the master password without touching any encrypted file: the data key stays the same
+     * and is wrapped again with the new password, in a single atomic preferences write. An
+     * interruption therefore leaves either the old password or the new one working, never a mix.
+     *
+     * @return false if [currentPassword] is wrong.
+     * @throws IllegalStateException if the change could not be written to disk.
+     */
+    fun changePassword(currentPassword: String, newPassword: String): Boolean {
+        val dataKey = resolveDataKey(currentPassword) ?: return false
         val newSalt = ByteArray(SALT_LENGTH_BYTES).apply { secureRandom.nextBytes(this) }
-        val newKey = deriveKey(newPassword.toCharArray(), newSalt)
-        return PasswordRotation(oldKey = oldKey, newKey = newKey, newSalt = newSalt)
-    }
-
-    fun commitPasswordChange(rotation: PasswordRotation) {
-        val newCanary = encryptInternal(CANARY_TEXT.toByteArray(Charsets.UTF_8), rotation.newKey)
-        val editor = prefs.edit()
-            .putString(PREF_MASTER_SALT, Base64.encodeToString(rotation.newSalt, Base64.NO_WRAP))
-            .putString(PREF_CANARY_ENCRYPTED, newCanary)
-
-        if (isBiometricEnabled) {
-            val wrapped = wrapKeyForBiometric(rotation.newKey)
-            if (wrapped != null) {
-                editor.putString(PREF_BIOMETRIC_WRAPPED_KEY, wrapped.first)
-                editor.putString(PREF_BIOMETRIC_IV, wrapped.second)
-                editor.putBoolean(PREF_BIOMETRIC_USES_KEYSTORE, wrapped.third)
-            }
-        }
-        editor.apply()
-        activeSessionKey = rotation.newKey
-    }
-
-    fun encryptStringWithKey(plainText: String, key: SecretKey): String {
-        return encryptInternal(plainText.toByteArray(Charsets.UTF_8), key)
-    }
-
-    fun decryptStringWithKey(cipherTextBase64: String, key: SecretKey): String {
-        val decryptedBytes = decryptInternal(cipherTextBase64, key)
-            ?: throw SecurityException("Failed to decrypt string with provided key")
-        return String(decryptedBytes, Charsets.UTF_8)
-    }
-
-    fun encryptBytesWithKey(data: ByteArray, key: SecretKey): ByteArray {
-        val iv = ByteArray(IV_LENGTH_BYTES).apply { secureRandom.nextBytes(this) }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(TAG_LENGTH_BITS, iv))
-        val cipherBytes = cipher.doFinal(data)
-        return ByteBuffer.allocate(IV_LENGTH_BYTES + cipherBytes.size)
-            .put(iv)
-            .put(cipherBytes)
-            .array()
-    }
-
-    fun decryptBytesWithKey(encryptedData: ByteArray, key: SecretKey): ByteArray {
-        if (encryptedData.size < IV_LENGTH_BYTES) {
-            throw IllegalArgumentException("Encrypted data corrupted")
-        }
-        val buffer = ByteBuffer.wrap(encryptedData)
-        val iv = ByteArray(IV_LENGTH_BYTES)
-        buffer.get(iv)
-        val cipherBytes = ByteArray(buffer.remaining())
-        buffer.get(cipherBytes)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_LENGTH_BITS, iv))
-        return cipher.doFinal(cipherBytes)
+        val newPasswordKey = deriveKey(newPassword.toCharArray(), newSalt)
+        val written = prefs.edit()
+            .putString(PREF_MASTER_SALT, Base64.encodeToString(newSalt, Base64.NO_WRAP))
+            .putString(PREF_WRAPPED_DATA_KEY, encryptInternal(dataKey.encoded, newPasswordKey))
+            .commit()
+        check(written) { "Could not persist the new password" }
+        return true
     }
 
     /**

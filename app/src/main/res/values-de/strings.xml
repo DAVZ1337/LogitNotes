@@ -28,6 +28,7 @@
     <string name="folder_imported">Importiert</string>
     <string name="default_untitled_note">Unbenannte Notiz</string>
     <string name="status_folder_updated">Ordner aktualisiert: %1$s</string>
+    <string name="status_folder_move_error">Tresor konnte nicht verschoben werden. Der bisherige Ordner wird weiter verwendet.</string>
     <string name="status_notes_synced">Notizen im .md-Format synchronisiert</string>
     <string name="status_note_deleted">Notiz gelöscht</string>
     <string name="default_note_with_attachment">Notiz mit Anhang</string>
@@ -274,13 +275,13 @@
     <string name="security_autolock_15m">Nach 15 Min.</string>
     <string name="security_autolock_never">Nie</string>
     <string name="security_change_password_title">Master-Passwort ändern</string>
-    <string name="security_change_password_desc">Verschlüsselt alle Notizen, Anhänge, PDFs und Leinwände neu.</string>
+    <string name="security_change_password_desc">Deine Daten bleiben mit demselben Schlüssel verschlüsselt, der nun durch das neue Passwort geschützt wird.</string>
     <string name="security_current_password">Aktuelles Passwort</string>
     <string name="security_new_password">Neues Passwort</string>
     <string name="security_confirm_password">Bestätigen</string>
     <string name="security_passwords_mismatch">Passwörter stimmen nicht überein</string>
     <string name="security_password_changed_ok">Master-Passwort aktualisiert</string>
-    <string name="security_password_change_error">Fehler beim Neuverschlüsseln.</string>
+    <string name="security_password_change_error">Passwort konnte nicht geändert werden. Das bisherige gilt weiter.</string>
     <string name="scanner_title">Scanner</string>
     <string name="scanner_chip_label">Scannen</string>
     <string name="scanner_default_title_prefix">Scan</string>

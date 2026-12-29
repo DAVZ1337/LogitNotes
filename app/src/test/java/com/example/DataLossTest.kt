@@ -1,0 +1,182 @@
+package com.example
+
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.PdfStorageManager
+import com.example.data.VaultFileManager
+import com.example.model.PdfDrawTool
+import com.example.model.PdfStroke
+import com.example.model.PdfStrokePoint
+import com.example.security.CryptoManager
+import com.example.ui.VaultViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class DataLossTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private fun unlockedCrypto() = CryptoManager(context).apply {
+        assertTrue(setupVault("Test", "first-password", enableBiometric = false))
+    }
+
+    private fun fileManager(crypto: CryptoManager) =
+        VaultFileManager(context, crypto).apply { setVaultLocation("SANDBOX") }
+
+    private fun VaultFileManager.writeNote(id: String, title: String, content: String): File =
+        writeNoteMarkdownFile(id, title, content, "General", emptyList(), 0L, 0L)!!
+
+    @Test
+    fun `changing the password keeps existing data readable`() {
+        val crypto = unlockedCrypto()
+        val encrypted = crypto.encryptString("secret")
+
+        assertFalse(crypto.changePassword("wrong", "second-password"))
+        assertTrue(crypto.changePassword("first-password", "second-password"))
+        assertTrue(crypto.changePassword("second-password", "third-password"))
+
+        val reopened = CryptoManager(context)
+        assertFalse(reopened.unlockWithPassword("first-password"))
+        assertFalse(reopened.unlockWithPassword("second-password"))
+        assertTrue(reopened.unlockWithPassword("third-password"))
+        assertEquals("secret", reopened.decryptString(encrypted))
+    }
+
+    @Test
+    fun `notes with the same title get separate markdown files`() {
+        val files = fileManager(unlockedCrypto())
+        val first = files.writeNote("11111111-a", "Same", "one")
+        val second = files.writeNote("22222222-b", "same", "two")
+
+        assertNotEquals(first.name.lowercase(), second.name.lowercase())
+        assertEquals(first, files.writeNote("11111111-a", "Same", "one edited"))
+
+        files.deleteNoteMarkdownFile("11111111-a")
+        assertFalse(first.exists())
+        assertTrue(second.readText().contains("two"))
+    }
+
+    @Test
+    fun `moving the vault takes the encrypted files along`() = runBlocking {
+        val files = fileManager(unlockedCrypto())
+        val attachment = files.saveAttachmentBytes("att", byteArrayOf(1, 2, 3), "a.bin", "x/y")!!
+        val oldFile = File(files.vaultDir, attachment.localRelativePath)
+        val target = File(context.cacheDir, "moved")
+
+        assertTrue(files.changeVaultLocation("CUSTOM", target.absolutePath))
+
+        assertEquals(target.absolutePath, files.vaultDir.absolutePath)
+        assertArrayEquals(byteArrayOf(1, 2, 3), files.getDecryptedAttachmentBytes(attachment))
+        assertFalse(oldFile.exists())
+    }
+
+    @Test
+    fun `a failed move keeps the previous location and its files`() = runBlocking {
+        val files = fileManager(unlockedCrypto())
+        val attachment = files.saveAttachmentBytes("att", byteArrayOf(1, 2, 3), "a.bin", "x/y")!!
+        val oldDir = files.vaultDir
+        // A regular file where the folder should be makes the copy impossible
+        val blocked = File(context.cacheDir, "blocked").apply { writeText("not a folder") }
+
+        assertFalse(files.changeVaultLocation("CUSTOM", blocked.absolutePath))
+
+        assertEquals(oldDir, files.vaultDir)
+        assertArrayEquals(byteArrayOf(1, 2, 3), files.getDecryptedAttachmentBytes(attachment))
+    }
+
+    @Test
+    fun `simultaneous writes do not lose pdfs from the index`() = runBlocking {
+        val crypto = unlockedCrypto()
+        val files = fileManager(crypto)
+        val pdfs = PdfStorageManager(context, crypto, files)
+        val dir = File(files.vaultDir, ".pdfs").apply { mkdirs() }
+        val index = (0 until 20).joinToString(",", "[", "]") { """{"id":"p$it","title":"t$it"}""" }
+        File(dir, "index.enc").writeText(crypto.encryptString(index))
+        val stroke = PdfStroke("s", PdfDrawTool.PEN, 0L, 1f, 1f, listOf(PdfStrokePoint(0f, 0f)))
+
+        (0 until 20).flatMap { i ->
+            listOf(
+                async(Dispatchers.Default) { pdfs.saveAnnotations("p$i", mapOf(0 to listOf(stroke))) },
+                async(Dispatchers.Default) { pdfs.renamePdf("p$i", "renamed$i") }
+            )
+        }.awaitAll()
+
+        val result = pdfs.loadPdfList()
+        assertEquals(20, result.size)
+        assertTrue(result.all { it.hasAnnotations && it.title.startsWith("renamed") })
+    }
+
+    @Test
+    fun `a damaged index is rebuilt from the stored pdfs`() = runBlocking {
+        val crypto = unlockedCrypto()
+        val files = fileManager(crypto)
+        val dir = File(files.vaultDir, ".pdfs").apply { mkdirs() }
+        File(dir, "abc.pdf.enc").writeBytes(crypto.encryptBytes(byteArrayOf(1)))
+        File(dir, "index.enc").writeText("")
+
+        val result = PdfStorageManager(context, crypto, files).loadPdfList()
+
+        assertEquals(listOf("abc"), result.map { it.id })
+    }
+
+    // One test for both editor cases, because the database is a process-wide singleton
+    @Test
+    fun `late saves neither drop edits nor overwrite another note`() {
+        val viewModel = VaultViewModel(context as Application)
+        viewModel.setupVault("Test", "first-password", enableBiometric = false, storageType = "SANDBOX")
+
+        // Typing while a save is running
+        viewModel.navigateTo(VaultViewModel.Screen.NoteDetail(null))
+        val noteA = viewModel.editingNoteId.value!!
+        viewModel.updateNoteTitle("A")
+        viewModel.updateNoteContent("a1")
+        viewModel.saveCurrentNote()
+        viewModel.updateNoteContent("a1 a2")
+        waitUntil { viewModel.lastSavedTime.value != null }
+        viewModel.saveCurrentNote()
+        waitUntil { contentOf(viewModel, noteA) == "a1 a2" }
+
+        // Opening another note while the previous one is still being saved
+        viewModel.updateNoteContent("a3")
+        viewModel.saveCurrentNote()
+        viewModel.navigateTo(VaultViewModel.Screen.NoteDetail(null))
+        val noteB = viewModel.editingNoteId.value!!
+        waitUntil { contentOf(viewModel, noteA) == "a3" }
+        assertEquals(noteB, viewModel.editingNoteId.value)
+        viewModel.updateNoteTitle("B")
+        viewModel.updateNoteContent("b1")
+        viewModel.saveCurrentNote()
+        waitUntil { contentOf(viewModel, noteB) == "b1" }
+        assertEquals("a3", contentOf(viewModel, noteA))
+    }
+
+    private fun contentOf(viewModel: VaultViewModel, id: String): String? =
+        runBlocking { viewModel.repository.getDecryptedNoteById(id)?.content }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        throw AssertionError("Condition not met in time")
+    }
+}

@@ -14,6 +14,7 @@ import com.example.model.PdfStroke
 import com.example.model.PdfStrokePoint
 import com.example.security.CryptoManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,6 +44,10 @@ class CanvasStorageManager(
             if (!exists()) mkdirs()
         }
 
+    // The lock is taken before switching threads so that saves keep the order they were requested in
+    private suspend fun <T> withStorage(block: () -> T): T =
+        fileManager.storageMutex.withLock { withContext(Dispatchers.IO) { block() } }
+
     private fun canvasFileFor(noteId: String): File = File(canvasDir, "${noteId}_canvas.enc")
 
     fun hasCanvas(noteId: String): Boolean {
@@ -50,10 +55,10 @@ class CanvasStorageManager(
         return file.exists() && file.length() > 0L
     }
 
-    suspend fun loadCanvas(noteId: String): NoteCanvasData = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked) return@withContext NoteCanvasData(noteId = noteId)
+    suspend fun loadCanvas(noteId: String): NoteCanvasData = withStorage {
+        if (!cryptoManager.isUnlocked) return@withStorage NoteCanvasData(noteId = noteId)
         val file = canvasFileFor(noteId)
-        if (!file.exists()) return@withContext NoteCanvasData(noteId = noteId)
+        if (!file.exists()) return@withStorage NoteCanvasData(noteId = noteId)
         try {
             val jsonStr = cryptoManager.decryptString(file.readText(Charsets.UTF_8))
             decodeCanvasJson(noteId, jsonStr)
@@ -63,40 +68,27 @@ class CanvasStorageManager(
         }
     }
 
-    suspend fun saveCanvas(data: NoteCanvasData) = withContext(Dispatchers.IO) {
-        if (!cryptoManager.isUnlocked) return@withContext
+    suspend fun saveCanvas(data: NoteCanvasData) = withStorage {
+        if (!cryptoManager.isUnlocked) return@withStorage
         try {
             val file = canvasFileFor(data.noteId)
             if (data.strokes.isEmpty() && data.background == CanvasBackground.DOTS) {
                 if (file.exists()) file.delete()
-                return@withContext
+                return@withStorage
             }
             val json = encodeCanvasJson(data)
             val encrypted = cryptoManager.encryptString(json)
-            file.writeText(encrypted, Charsets.UTF_8)
+            VaultFileManager.writeAtomically(file, encrypted.toByteArray(Charsets.UTF_8))
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    suspend fun deleteCanvas(noteId: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteCanvas(noteId: String) = withStorage {
         try {
             val file = canvasFileFor(noteId)
             if (file.exists()) file.delete()
         } catch (_: Exception) {}
-    }
-
-    suspend fun reEncryptAllCanvases(
-        oldDecryptString: (String) -> String,
-        newEncryptString: (String) -> String
-    ) = withContext(Dispatchers.IO) {
-        val files = canvasDir.listFiles() ?: return@withContext
-        for (file in files) {
-            if (file.name.endsWith("_canvas.enc")) {
-                val plain = oldDecryptString(file.readText(Charsets.UTF_8))
-                file.writeText(newEncryptString(plain), Charsets.UTF_8)
-            }
-        }
     }
 
     suspend fun exportCanvasAsPng(data: NoteCanvasData, title: String): File? = withContext(Dispatchers.IO) {

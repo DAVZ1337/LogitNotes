@@ -28,6 +28,7 @@
     <string name="folder_imported">Importate</string>
     <string name="default_untitled_note">Nota senza titolo</string>
     <string name="status_folder_updated">Cartella aggiornata: %1$s</string>
+    <string name="status_folder_move_error">Impossibile spostare la cassaforte. Si continua a usare la cartella precedente.</string>
     <string name="status_notes_synced">Note sincronizzate in formato .md</string>
     <string name="status_note_deleted">Nota eliminata</string>
     <string name="default_note_with_attachment">Nota con allegato</string>
@@ -274,13 +275,13 @@
     <string name="security_autolock_15m">Dopo 15 min</string>
     <string name="security_autolock_never">Mai</string>
     <string name="security_change_password_title">Cambia password principale</string>
-    <string name="security_change_password_desc">Ricifra tutte le note, allegati, PDF e tele.</string>
+    <string name="security_change_password_desc">I tuoi dati restano cifrati con la stessa chiave, ora protetta dalla nuova password.</string>
     <string name="security_current_password">Password attuale</string>
     <string name="security_new_password">Nuova password</string>
     <string name="security_confirm_password">Conferma</string>
     <string name="security_passwords_mismatch">Le password non corrispondono</string>
     <string name="security_password_changed_ok">Password aggiornata</string>
-    <string name="security_password_change_error">Errore durante la ricifratura.</string>
+    <string name="security_password_change_error">Impossibile cambiare la password. Resta valida la precedente.</string>
     <string name="scanner_title">Scanner</string>
     <string name="scanner_chip_label">Scansiona</string>
     <string name="scanner_default_title_prefix">Scan</string>

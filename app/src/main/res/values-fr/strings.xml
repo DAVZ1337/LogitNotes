@@ -28,6 +28,7 @@
     <string name="folder_imported">Importées</string>
     <string name="default_untitled_note">Note sans titre</string>
     <string name="status_folder_updated">Dossier mis à jour : %1$s</string>
+    <string name="status_folder_move_error">Impossible de déplacer le coffre. Le dossier précédent reste utilisé.</string>
     <string name="status_notes_synced">Notes synchronisées au format .md</string>
     <string name="status_note_deleted">Note supprimée</string>
     <string name="default_note_with_attachment">Note avec pièce jointe</string>
@@ -274,13 +275,13 @@
     <string name="security_autolock_15m">Après 15 min</string>
     <string name="security_autolock_never">Jamais</string>
     <string name="security_change_password_title">Changer le mot de passe</string>
-    <string name="security_change_password_desc">Rechiffre toutes vos notes, pièces jointes, PDF et toiles.</string>
+    <string name="security_change_password_desc">Vos données restent chiffrées avec la même clé, désormais protégée par le nouveau mot de passe.</string>
     <string name="security_current_password">Mot de passe actuel</string>
     <string name="security_new_password">Nouveau mot de passe</string>
     <string name="security_confirm_password">Confirmer</string>
     <string name="security_passwords_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="security_password_changed_ok">Mot de passe mis à jour</string>
-    <string name="security_password_change_error">Erreur lors du rechiffrement.</string>
+    <string name="security_password_change_error">Impossible de changer le mot de passe. Le précédent reste valable.</string>
     <string name="scanner_title">Scanner</string>
     <string name="scanner_chip_label">Scanner</string>
     <string name="scanner_default_title_prefix">Scan</string>
