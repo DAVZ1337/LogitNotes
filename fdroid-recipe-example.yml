@@ -1,40 +1,26 @@
-# Plantilla de receta para F-Droid (fdroiddata/metadata/com.aistudio.vaultnotes.zqmvx.yml)
-# Puedes usar este archivo al enviar tu solicitud a F-Droid (GitLab fdroiddata)
-
 Categories:
-  - Security
-  - Writing
+  - File Encryption & Vault
+  - Note
 License: MIT
-WebSite: https://github.com/DAVZ1337/LogitNotes
+AuthorName: DAVZ1337
+WebSite: https://logitnotes.pages.dev/
 SourceCode: https://github.com/DAVZ1337/LogitNotes
 IssueTracker: https://github.com/DAVZ1337/LogitNotes/issues
-Repo: https://github.com/DAVZ1337/LogitNotes.git
 
 AutoName: LogitNotes
-Summary: Bóveda de notas 100% local y cifrada con biometría y Markdown
-Description: |-
-  LogitNotes es una aplicación de notas y bóveda personal completamente privada,
-  de código abierto (FLOSS) y fuera de línea (offline-first).
-
-  Características:
-  - Almacenamiento 100% local en tu dispositivo, sin servidores ni rastreadores.
-  - Cifrado de grado militar AES-256-GCM y derivación PBKDF2 (100.000 iteraciones).
-  - Autenticación biométrica nativa (huella dactilar y reconocimiento facial).
-  - Editor y visor de notas en Markdown estándar (.md).
-  - Soporte para adjuntar imágenes y documentos cifrados.
-  - Copias de seguridad y exportación en Markdown o archivo ZIP completo.
-  - Sin contraseñas por defecto: cada usuario define su propia clave maestra.
 
 RepoType: git
 Repo: https://github.com/DAVZ1337/LogitNotes.git
 
 Builds:
-  - versionName: '1.1.0'
-    versionCode: 2
-    commit: '6d4f0e0e9ef2a93aa1d26646c13263192544658e'
-    gradle: yes
+  - versionName: 3.5.1
+    versionCode: 5
+    commit: '0'
+    subdir: app
+    gradle:
+      - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '1.1.0'
-CurrentVersionCode: 2
+CurrentVersion: 3.5.1
+CurrentVersionCode: 5

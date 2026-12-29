@@ -1,0 +1,2 @@
+• Corrige pérdidas y mezclas de notas, PDF y adjuntos
+• Cambio de contraseña maestra más seguro
