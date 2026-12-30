@@ -1,0 +1,4 @@
+• Vuelves a poder elegir tu propia carpeta para los .md, también en la tarjeta SD
+• Arreglado el botón de la huella: salía cortado al crear la bóveda, y la app la pedía cuando no tocaba
+• Si la huella falla, la app te dice por qué
+• Se instala encima de la 3.5.1 y la 3.6.0 sin perder las notas

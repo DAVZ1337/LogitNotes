@@ -13,15 +13,15 @@ object BiometricHelper {
     fun isBiometricAvailable(context: Context): Boolean {
         return try {
             val biometricManager = BiometricManager.from(context)
-            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            biometricManager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+            // The same as the prompt, whose negative button leaves out the PIN of the phone
+            biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) ==
+                BiometricManager.BIOMETRIC_SUCCESS
         } catch (e: Exception) {
             false
         }
     }
 
+    /** [onError] gets what went wrong. Closing the prompt is not an error. */
     fun showBiometricPrompt(
         activity: FragmentActivity,
         title: String? = null,
@@ -48,12 +48,10 @@ object BiometricHelper {
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                         super.onAuthenticationError(errorCode, errString)
-                        onError(errString.toString())
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        super.onAuthenticationFailed()
-                        onError(locCtx.getString(R.string.biometric_auth_failed))
+                        val closed = errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+                            errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+                            errorCode == BiometricPrompt.ERROR_CANCELED
+                        if (!closed) onError(errString.toString())
                     }
                 }
             )

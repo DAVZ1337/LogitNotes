@@ -1,0 +1,4 @@
+• You can choose your own folder for the .md files again, also on the SD card
+• Fixed the fingerprint switch, which was cut off when creating the vault, and a prompt that appeared when it should not
+• If the fingerprint fails, the app says why
+• Installs over 3.5.1 and 3.6.0 and keeps your notes

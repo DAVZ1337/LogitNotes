@@ -449,8 +449,8 @@ class VaultRepository(
         return fileManager.exportNoteAsMarkdownFile(note)
     }
 
-    suspend fun exportNotesToFolder(notes: List<Note>): File = withContext(Dispatchers.IO) {
-        fileManager.exportNotesToFolder(notes)
+    suspend fun exportNotes(notes: List<Note>): String = withContext(Dispatchers.IO) {
+        fileManager.exportNotes(notes)
     }
 
     suspend fun exportVaultToZip(): File = withContext(Dispatchers.IO) {
