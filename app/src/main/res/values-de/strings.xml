@@ -44,7 +44,6 @@
     <string name="biometric_unlock_title">Tresor entsperren</string>
     <string name="biometric_unlock_subtitle">Verwenden Sie Fingerabdruck, Gesicht oder PIN zum Entschlüsseln</string>
     <string name="biometric_negative_btn">Passwort verwenden</string>
-    <string name="biometric_auth_failed">Authentifizierung nicht erkannt.</string>
     <string name="biometric_unavailable">Biometrie auf diesem Gerät nicht verfügbar: %1$s</string>
 
     <!-- LockScreen -->
@@ -331,4 +330,8 @@
     <string name="export_folder_all">.md-Dateien im Ordner LogitNotes speichern</string>
     <string name="export_folder_warning">Von jeder Notiz wird eine Kopie in LogitNotes gespeichert, mit einem Ordner für jeden Ordner des Tresors. Jeder kann diese Dateien ohne Passwort lesen. Sie ändern sich nur, wenn Sie erneut exportieren, und beim Löschen einer Notiz bleibt ihre Datei erhalten.</string>
     <string name="export_folder_done">Gespeicherte Notizen: %1$d, in %2$s</string>
+    <string name="export_dir_current">Die .md-Dateien werden gespeichert in: %1$s</string>
+    <string name="export_dir_pick">Eigenen Ordner für .md-Dateien wählen</string>
+    <string name="export_dir_default">Üblichen Ordner verwenden</string>
+    <string name="export_dir_lost">LogitNotes kann nicht in diesen Ordner schreiben. Wähle ihn in den Einstellungen neu aus.</string>
 </resources>

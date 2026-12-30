@@ -53,6 +53,12 @@ jobs:
             exit 1
           fi
 
+          # La clave de la 3.5.1. Con otra, el APK no se puede instalar encima y se pierden las notas.
+          if ! grep -q 'b5e76cc3cfc0f5bf61bc7542cc55a988ad0312c15cd1c683a0e410f3ec15faf2' <<< "$certs"; then
+            echo "El APK no lleva la firma de siempre" >&2
+            exit 1
+          fi
+
           notes="$RUNNER_TEMP/notes.md"
           cat "fastlane/metadata/android/es-ES/changelogs/$code.txt" > "$notes"
           if [ "$version" = "3.5.1" ]; then

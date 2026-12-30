@@ -44,7 +44,6 @@
     <string name="biometric_unlock_title">Déverrouiller le Coffre</string>
     <string name="biometric_unlock_subtitle">Utilisez votre empreinte, visage ou code pour déchiffrer vos notes</string>
     <string name="biometric_negative_btn">Utiliser le mot de passe</string>
-    <string name="biometric_auth_failed">Authentification non reconnue.</string>
     <string name="biometric_unavailable">Biométrie indisponible sur cet appareil : %1$s</string>
 
     <!-- LockScreen -->
@@ -331,4 +330,8 @@
     <string name="export_folder_all">Enregistrer les .md dans le dossier LogitNotes</string>
     <string name="export_folder_warning">Une copie de chaque note sera enregistrée dans LogitNotes, avec un dossier pour chaque dossier du coffre. N\'importe qui peut lire ces fichiers sans le mot de passe. Ils ne changent que lorsque vous exportez à nouveau, et supprimer une note ne supprime pas son fichier.</string>
     <string name="export_folder_done">Notes enregistrées : %1$d, dans %2$s</string>
+    <string name="export_dir_current">Les .md sont enregistrés dans : %1$s</string>
+    <string name="export_dir_pick">Choisir mon propre dossier pour les .md</string>
+    <string name="export_dir_default">Utiliser le dossier habituel</string>
+    <string name="export_dir_lost">LogitNotes ne peut pas écrire dans ce dossier. Choisissez-le à nouveau dans les réglages.</string>
 </resources>

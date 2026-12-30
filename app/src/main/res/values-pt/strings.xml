@@ -44,7 +44,6 @@
     <string name="biometric_unlock_title">Desbloquear Cofre</string>
     <string name="biometric_unlock_subtitle">Use a sua impressão digital, rosto ou credenciais para decifrar as notas</string>
     <string name="biometric_negative_btn">Usar Palavra-passe</string>
-    <string name="biometric_auth_failed">Autenticação não reconhecida.</string>
     <string name="biometric_unavailable">Biometria indisponível neste dispositivo: %1$s</string>
 
     <!-- LockScreen -->
@@ -331,4 +330,8 @@
     <string name="export_folder_all">Guardar os .md na pasta LogitNotes</string>
     <string name="export_folder_warning">Será guardada uma cópia de cada nota em LogitNotes, com uma pasta para cada pasta do cofre. Qualquer pessoa pode ler estes ficheiros sem a palavra-passe. Só mudam quando exportar de novo, e eliminar uma nota não elimina o seu ficheiro.</string>
     <string name="export_folder_done">Notas guardadas: %1$d, em %2$s</string>
+    <string name="export_dir_current">Os .md são guardados em: %1$s</string>
+    <string name="export_dir_pick">Escolher a minha pasta para os .md</string>
+    <string name="export_dir_default">Usar a pasta habitual</string>
+    <string name="export_dir_lost">O LogitNotes não consegue escrever nessa pasta. Escolha-a novamente nas Definições.</string>
 </resources>

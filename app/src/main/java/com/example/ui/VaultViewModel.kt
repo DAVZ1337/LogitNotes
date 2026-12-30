@@ -407,6 +407,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         graphViews = emptyMap()
     }
 
+    fun showUnlockError(message: String) {
+        _unlockError.value = message
+    }
+
     fun clearUnlockError() {
         _unlockError.value = null
     }
@@ -952,6 +956,20 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Writes one note, or all of them, as plain .md files in the LogitNotes folder. */
+    fun exportFolderName(): String = fileManager.exportFolderName()
+
+    fun hasOwnExportFolder(): Boolean = fileManager.hasOwnExportFolder()
+
+    /** Chooses the folder for the .md files. Null goes back to the usual one. */
+    fun setExportFolder(uri: Uri?): Boolean {
+        val changed = fileManager.setExportFolder(uri)
+        if (!changed) {
+            val message = localizedContext().getString(R.string.export_dir_lost)
+            android.widget.Toast.makeText(getApplication(), message, android.widget.Toast.LENGTH_LONG).show()
+        }
+        return changed
+    }
+
     fun exportToFolder(onlyCurrentNote: Boolean) {
         viewModelScope.launch {
             val locCtx = localizedContext()
@@ -961,8 +979,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 // After the pending saves, so the files have the last changes
                 val notes = saveMutex.withLock { repository.getActiveNotes() }
                     .filter { !onlyCurrentNote || it.id == _editingNoteId.value }
-                val folder = repository.exportNotesToFolder(notes).path
-                    .removePrefix(android.os.Environment.getExternalStorageDirectory().path + "/")
+                val folder = repository.exportNotes(notes)
                 locCtx.getString(R.string.export_folder_done, notes.size, folder)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

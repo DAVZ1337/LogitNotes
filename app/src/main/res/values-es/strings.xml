@@ -44,7 +44,6 @@
     <string name="biometric_unlock_title">Desbloquear Bóveda</string>
     <string name="biometric_unlock_subtitle">Usa tu huella, rostro o credenciales para descifrar tus notas</string>
     <string name="biometric_negative_btn">Usar Contraseña</string>
-    <string name="biometric_auth_failed">Autenticación no reconocida.</string>
     <string name="biometric_unavailable">Biometría no disponible en este dispositivo: %1$s</string>
 
     <!-- LockScreen -->
@@ -343,4 +342,8 @@
     <string name="export_folder_all">Guardar los .md en la carpeta LogitNotes</string>
     <string name="export_folder_warning">Se guardará una copia de cada nota en LogitNotes, con una carpeta por cada carpeta de la bóveda. Cualquiera puede leer estos archivos sin la contraseña. Solo cambian cuando vuelves a exportar, y al borrar una nota no se borra su archivo.</string>
     <string name="export_folder_done">Notas guardadas: %1$d, en %2$s</string>
+    <string name="export_dir_current">Los .md se guardan en: %1$s</string>
+    <string name="export_dir_pick">Elegir mi propia carpeta para los .md</string>
+    <string name="export_dir_default">Usar la carpeta de siempre</string>
+    <string name="export_dir_lost">LogitNotes no puede escribir en esa carpeta. Elígela otra vez en Ajustes.</string>
 </resources>

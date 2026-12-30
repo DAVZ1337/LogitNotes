@@ -41,7 +41,16 @@ class VaultFileManager(
         private const val MD_PATH_PREFIX = "note_md_path_"
         private const val LEGACY_MD_ROOT = "legacy_md_root"
         private const val EXPORTED_ID = "id: "
+        private const val EXPORT_TREE = "export_tree_uri"
+        private const val FOLDER_ACCESS =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private val PRIVATE_DIRS = listOf(".attachments", ".pdfs", ".canvases", ".encrypted")
+
+        /** The id of the note in an exported .md, or null if the export did not write it. */
+        fun exportedNoteId(lines: Sequence<String>): String? {
+            val start = lines.take(2).toList()
+            return start.getOrNull(1)?.takeIf { start[0] == "---" && it.startsWith(EXPORTED_ID) }?.removePrefix(EXPORTED_ID)
+        }
 
         /** Replaces [file] in one step, so readers never see it empty or half written. */
         fun writeAtomically(file: File, bytes: ByteArray) {
@@ -269,19 +278,71 @@ class VaultFileManager(
         for (segment in relativePath.split('/', '\\')) {
             doc = doc.findFile(segment) ?: return true
         }
-        return !doc.isFile || doc.delete()
+        // An export the user asked for can now be in the same place
+        return !doc.isFile || TreeExport(context.contentResolver, doc.uri).noteId(doc.uri) != null || doc.delete()
     }
 
     private fun forgetLegacyLocation() {
-        getLegacyTreeUri()?.let { uri ->
-            try {
-                context.contentResolver.releasePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            } catch (_: SecurityException) {}
-        }
+        getLegacyTreeUri()?.takeIf { it != exportTree() }?.let(::releaseFolder)
         prefs.edit().remove("vault_tree_uri").remove("vault_friendly_path").remove(LEGACY_MD_ROOT).apply()
+    }
+
+    private fun releaseFolder(uri: Uri) {
+        try {
+            context.contentResolver.releasePersistableUriPermission(uri, FOLDER_ACCESS)
+        } catch (_: SecurityException) {}
+    }
+
+    private fun exportTree(): Uri? = prefs.getString(EXPORT_TREE, null)?.let(Uri::parse)
+
+    fun hasOwnExportFolder(): Boolean = exportTree() != null
+
+    /** Where the .md files are exported, as the user would look for it. */
+    fun exportFolderName(): String = exportTree()?.let { TreeExport(context.contentResolver, it).name }
+        ?: visibleRoot().path.removePrefix(Environment.getExternalStorageDirectory().path + "/")
+
+    /**
+     * Uses a folder of the folder picker for the .md files, or the usual one if it is null.
+     *
+     * @return false if Android does not let the app keep the folder.
+     */
+    fun setExportFolder(uri: Uri?): Boolean {
+        val previous = exportTree()
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, FOLDER_ACCESS)
+            } catch (e: SecurityException) {
+                e.printStackTrace()
+                return false
+            }
+        }
+        prefs.edit().putString(EXPORT_TREE, uri?.toString()).apply()
+        previous?.takeIf { it != uri && it != getLegacyTreeUri() }?.let(::releaseFolder)
+        return true
+    }
+
+    /**
+     * Exports the notes to the folder the user chose, or to the usual one.
+     *
+     * @return the name of the folder.
+     */
+    fun exportNotes(notes: List<Note>): String {
+        val tree = exportTree()
+        if (tree == null) {
+            exportNotesToFolder(notes)
+        } else {
+            try {
+                TreeExport(context.contentResolver, tree).write(notes.map {
+                    TreeExport.Item(
+                        it.id, sanitizeFileName(it.folder.ifBlank { "General" }), markdownName(it), noteAsMarkdown(it)
+                    )
+                })
+            } catch (e: Exception) {
+                // The folder was deleted, the SD card is out, or the permission was withdrawn
+                throw IOException(localizedContext().getString(R.string.export_dir_lost), e)
+            }
+        }
+        return exportFolderName()
     }
 
     /**
@@ -489,10 +550,7 @@ class VaultFileManager(
 
     /** The id of the note in a file written by the export, or null for any other file. */
     private fun exportedId(file: File): String? = try {
-        file.useLines { lines ->
-            val start = lines.take(2).toList()
-            start.getOrNull(1)?.takeIf { start[0] == "---" && it.startsWith(EXPORTED_ID) }?.removePrefix(EXPORTED_ID)
-        }
+        file.useLines(block = ::exportedNoteId)
     } catch (e: IOException) {
         null
     }

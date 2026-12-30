@@ -44,7 +44,6 @@
     <string name="biometric_unlock_title">Unlock Vault</string>
     <string name="biometric_unlock_subtitle">Use your fingerprint, face, or credentials to decrypt your notes</string>
     <string name="biometric_negative_btn">Use Password</string>
-    <string name="biometric_auth_failed">Authentication not recognized.</string>
     <string name="biometric_unavailable">Biometrics unavailable on this device: %1$s</string>
 
     <!-- LockScreen -->
@@ -343,4 +342,8 @@
     <string name="export_folder_all">Save .md files in the LogitNotes folder</string>
     <string name="export_folder_warning">A copy of every note will be saved in LogitNotes, in one folder for each folder of the vault. Anyone can read these files without the password. They only change when you export again, and deleting a note does not delete its file.</string>
     <string name="export_folder_done">Notes saved: %1$d, in %2$s</string>
+    <string name="export_dir_current">The .md files are saved in: %1$s</string>
+    <string name="export_dir_pick">Choose my own folder for the .md files</string>
+    <string name="export_dir_default">Use the usual folder</string>
+    <string name="export_dir_lost">LogitNotes cannot write in that folder. Choose it again in Settings.</string>
 </resources>

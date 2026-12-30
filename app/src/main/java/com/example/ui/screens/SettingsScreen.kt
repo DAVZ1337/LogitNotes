@@ -137,11 +137,27 @@ fun SettingsScreen(
         }
     }
 
+    var exportFolder by remember(vaultStoragePath) { mutableStateOf(viewModel.exportFolderName()) }
+    val exportFolderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        if (uri != null && viewModel.setExportFolder(uri)) {
+            exportFolder = viewModel.exportFolderName()
+            // Choosing the folder does not write anything in it, so offer it now
+            showExportFolderDialog = true
+        }
+    }
+
     if (showExportFolderDialog) {
         AlertDialog(
             onDismissRequest = { showExportFolderDialog = false },
             title = { Text(stringResource(R.string.export_folder_all)) },
-            text = { Text(stringResource(R.string.export_folder_warning)) },
+            text = {
+                Text(
+                    stringResource(R.string.export_dir_current, exportFolder) + "\n\n" +
+                        stringResource(R.string.export_folder_warning)
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     showExportFolderDialog = false
@@ -742,6 +758,27 @@ fun SettingsScreen(
                         Text(stringResource(R.string.export_folder_all))
                     }
 
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.export_dir_current, exportFolder),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondaryMuted
+                    )
+                    TextButton(
+                        onClick = { exportFolderPicker.launch(null) },
+                        modifier = Modifier.testTag("export_folder_pick")
+                    ) {
+                        Text(stringResource(R.string.export_dir_pick), color = TextPrimaryDark)
+                    }
+                    if (viewModel.hasOwnExportFolder()) {
+                        TextButton(onClick = {
+                            viewModel.setExportFolder(null)
+                            exportFolder = viewModel.exportFolderName()
+                        }) {
+                            Text(stringResource(R.string.export_dir_default), color = TextPrimaryDark)
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(10.dp))
 
                     OutlinedButton(
@@ -948,6 +985,16 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.storage_sandbox_option))
+                    }
+
+                    HorizontalDivider()
+
+                    // Ruta personalizada, para los .md
+                    TextButton(onClick = {
+                        showChangePathDialog = false
+                        exportFolderPicker.launch(null)
+                    }) {
+                        Text(stringResource(R.string.export_dir_pick), color = TextPrimaryDark)
                     }
                 }
             },

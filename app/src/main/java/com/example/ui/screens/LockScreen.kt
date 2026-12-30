@@ -65,7 +65,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.OutlinedButton
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.withResumed
 import com.example.security.BiometricHelper
 import com.example.ui.VaultViewModel
 import androidx.compose.foundation.Image
@@ -88,6 +93,7 @@ fun LockScreen(
     activity: FragmentActivity?
 ) {
     val isInitialized by viewModel.isVaultInitialized.collectAsState()
+    val isUnlocked by viewModel.isUnlocked.collectAsState()
     val unlockError by viewModel.unlockError.collectAsState()
     val vaultOwnerName by viewModel.vaultOwnerName.collectAsState()
 
@@ -103,18 +109,34 @@ fun LockScreen(
     val biometricUnlockTitle = stringResource(R.string.biometric_unlock_title)
     val biometricNegativeText = stringResource(R.string.biometric_negative_btn)
 
-    // Auto-prompt biometrics if initialized and enabled
-    LaunchedEffect(isInitialized, viewModel.isBiometricEnabled) {
-        if (isInitialized && viewModel.isBiometricAvailable && viewModel.isBiometricEnabled && activity != null) {
+    val canUseBiometrics =
+        isInitialized && viewModel.isBiometricAvailable && viewModel.isBiometricEnabled && activity != null
+    val askForBiometrics = { title: String ->
+        if (activity != null) {
             BiometricHelper.showBiometricPrompt(
                 activity = activity,
-                title = biometricPromptTitle,
+                title = title,
                 subtitle = biometricPromptSubtitle,
                 negativeButtonText = biometricNegativeText,
                 onSuccess = { viewModel.unlockWithBiometric() },
-                onError = { /* fallback to password */ }
+                onError = viewModel::showUnlockError
             )
         }
+    }
+
+    // This screen is still here for a moment after creating or opening the vault
+    LaunchedEffect(canUseBiometrics, isUnlocked) {
+        if (canUseBiometrics && !isUnlocked) {
+            // Android ignores a prompt from an app that is not in front
+            activity?.lifecycle?.withResumed { askForBiometrics(biometricPromptTitle) }
+        }
+    }
+
+    var exportFolder by remember { mutableStateOf(viewModel.exportFolderName()) }
+    val exportFolderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null && viewModel.setExportFolder(uri)) exportFolder = viewModel.exportFolderName()
     }
 
     Box(
@@ -202,21 +224,15 @@ fun LockScreen(
                 ) {
                     if (isInitialized) {
                         // UNLOCK SCREEN (Fingerprint / Face / Password)
-                        if (viewModel.isBiometricAvailable && viewModel.isBiometricEnabled && activity != null) {
+                        if (canUseBiometrics) {
                             Button(
                                 onClick = {
-                                    BiometricHelper.showBiometricPrompt(
-                                        activity = activity,
-                                        title = biometricUnlockTitle,
-                                        subtitle = biometricPromptSubtitle,
-                                        negativeButtonText = biometricNegativeText,
-                                        onSuccess = { viewModel.unlockWithBiometric() },
-                                        onError = { /* fallback to password */ }
-                                    )
+                                    viewModel.clearUnlockError()
+                                    askForBiometrics(biometricUnlockTitle)
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(52.dp)
+                                    .heightIn(min = 52.dp)
                                     .testTag("biometric_unlock_button"),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -232,6 +248,8 @@ fun LockScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = stringResource(R.string.lock_unlock_biometric_btn),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f, fill = false),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 15.sp
@@ -311,8 +329,8 @@ fun LockScreen(
                                 .testTag("unlock_button"),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (viewModel.isBiometricEnabled) CanvasBgWarm else TextPrimaryDark,
-                                contentColor = if (viewModel.isBiometricEnabled) TextPrimaryDark else Color.White
+                                containerColor = if (canUseBiometrics) CanvasBgWarm else TextPrimaryDark,
+                                contentColor = if (canUseBiometrics) TextPrimaryDark else Color.White
                             )
                         ) {
                             Text(
@@ -439,6 +457,29 @@ fun LockScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
+                        // Carpeta donde se exportan los .md (opcional)
+                        Text(
+                            text = stringResource(R.string.export_dir_current, exportFolder),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondaryMuted,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { exportFolderPicker.launch(null) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("setup_export_folder_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, BorderSubtleWarm),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimaryDark)
+                        ) {
+                            Text(stringResource(R.string.export_dir_pick))
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
                         // 3. Contraseña Maestra
                         OutlinedTextField(
                             value = password,
@@ -558,7 +599,10 @@ fun LockScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Icon(
                                         imageVector = Icons.Default.Fingerprint,
                                         contentDescription = null,
