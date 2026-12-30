@@ -11,6 +11,7 @@ import com.example.model.VaultStats
 import com.example.security.CryptoManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
@@ -199,21 +200,31 @@ class VaultRepository(
 
         dao.insertOrUpdateNote(entity)
 
-        // Save note directly as Markdown (.md) in the selected vault directory
-        fileManager.writeNoteMarkdownFile(
-            id = noteId,
-            title = title,
-            content = content,
-            folder = entity.folder,
-            tags = tags,
-            createdAt = entity.createdAt,
-            updatedAt = entity.updatedAt
-        )
-
         // Save local backup file in encrypted vault format (.vault ciphertext file)
         fileManager.writeEncryptedNoteFile(noteId, entity.folder, "$encTitle\n$encContent")
 
         noteId
+    }
+
+    /** The notes that are not in the trash. */
+    suspend fun getActiveNotes(): List<Note> = getDecryptedNotesFlow().first()
+
+    /**
+     * Points the links that led to a renamed note at its new title.
+     *
+     * @return the ids of the notes that changed.
+     */
+    suspend fun renameNoteLinks(id: String, oldTitle: String, newTitle: String): Set<String> {
+        val notes = getActiveNotes()
+        val before = NoteTitles(notes.map { if (it.id == id) it.copy(title = oldTitle) else it })
+        val linking = notes.filter { from ->
+            linkedTitles(from.content).any { titleKey(it) == titleKey(oldTitle) } &&
+                    before.find(oldTitle, from.folder)?.id == id
+        }
+        for (from in linking) {
+            saveNote(from.id, from.title, renameLinks(from.content, oldTitle, newTitle), from.folder, from.tags, from.isPinned)
+        }
+        return linking.mapTo(mutableSetOf()) { it.id }
     }
 
     suspend fun togglePinNote(noteId: String, isPinned: Boolean) = withContext(Dispatchers.IO) {
@@ -282,7 +293,7 @@ class VaultRepository(
         }
         dao.deleteNoteById(noteId)
         dao.deleteAllAttachmentsForNote(noteId)
-        fileManager.deleteNoteMarkdownFile(noteId)
+        fileManager.deleteLegacyMarkdown(noteId)
         fileManager.deleteEncryptedNoteFile(noteId, entity?.folder ?: "")
     }
 
@@ -329,34 +340,29 @@ class VaultRepository(
         if (cleanOld.isBlank() || cleanNew.isBlank() || cleanOld.equals(cleanNew, ignoreCase = true)) return@withContext
         decryptedNotesCache.clear()
         dao.renameFolder(cleanOld, cleanNew, System.currentTimeMillis())
-        fileManager.renameFolder(cleanOld, cleanNew)
-        syncAllNotesToMarkdown()
     }
 
-    suspend fun syncAllNotesToMarkdown() = withContext(Dispatchers.IO) {
-        val allEntities = dao.getAllNotesSnapshot()
-        for (entity in allEntities) {
-            val title: String
-            val content: String
+    fun hasLegacyMarkdown(): Boolean = fileManager.hasLegacyMarkdown()
+
+    /**
+     * Deletes the plain .md files that versions up to 3.5.1 wrote. A file is kept when its encrypted
+     * note is missing or unreadable, because it may be the only good copy.
+     *
+     * @return false if any file is left.
+     */
+    suspend fun deleteLegacyMarkdown(): Boolean = withContext(Dispatchers.IO) {
+        for (id in fileManager.legacyMarkdownIds()) {
+            val entity = dao.getNoteById(id) ?: continue
             try {
-                title = cryptoManager.decryptString(entity.encryptedTitle)
-                content = cryptoManager.decryptString(entity.encryptedContent)
+                cryptoManager.decryptString(entity.encryptedTitle)
+                cryptoManager.decryptString(entity.encryptedContent)
             } catch (e: Exception) {
-                // Never replace a good .md with an empty one because the note could not be read
                 e.printStackTrace()
                 continue
             }
-            val tags = if (entity.tagsCsv.isNotBlank()) entity.tagsCsv.split(",") else emptyList()
-            fileManager.writeNoteMarkdownFile(
-                id = entity.id,
-                title = title,
-                content = content,
-                folder = entity.folder,
-                tags = tags,
-                createdAt = entity.createdAt,
-                updatedAt = entity.updatedAt
-            )
+            fileManager.deleteLegacyMarkdown(id)
         }
+        !fileManager.hasLegacyMarkdown()
     }
 
     // Attachments
@@ -441,6 +447,10 @@ class VaultRepository(
     // Markdown Exports
     fun exportNoteToMarkdownFile(note: Note): File {
         return fileManager.exportNoteAsMarkdownFile(note)
+    }
+
+    suspend fun exportNotesToFolder(notes: List<Note>): File = withContext(Dispatchers.IO) {
+        fileManager.exportNotesToFolder(notes)
     }
 
     suspend fun exportVaultToZip(): File = withContext(Dispatchers.IO) {

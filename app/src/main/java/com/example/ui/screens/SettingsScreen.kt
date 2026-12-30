@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
 import com.example.R
 import com.example.ui.AppLanguage
 import com.example.ui.VaultViewModel
@@ -100,6 +101,7 @@ fun SettingsScreen(
     val statusMessage by viewModel.statusMessage.collectAsState()
     val vaultStoragePath by viewModel.vaultStoragePath.collectAsState()
     val vaultStorageType by viewModel.vaultStorageType.collectAsState()
+    val hasLegacyMarkdown by viewModel.hasLegacyMarkdown.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
     val appLanguage by viewModel.appLanguage.collectAsState()
     val isScreenProtectionEnabled by viewModel.isScreenProtectionEnabled.collectAsState()
@@ -108,6 +110,7 @@ fun SettingsScreen(
 
     var biometricEnabled by remember { mutableStateOf(viewModel.isBiometricEnabled) }
     var showChangePathDialog by remember { mutableStateOf(false) }
+    var showExportFolderDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAutoLockDialog by remember { mutableStateOf(false) }
     var showChangePasswordDialog by remember { mutableStateOf(false) }
@@ -116,17 +119,6 @@ fun SettingsScreen(
     var confirmPwInput by remember { mutableStateOf("") }
     var pwChangeMessage by remember { mutableStateOf<String?>(null) }
     var pwChangeIsError by remember { mutableStateOf(false) }
-
-    val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val doc = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, uri)
-            val friendlyName = doc?.name ?: context.getString(R.string.chosen_folder_fallback)
-            viewModel.setVaultTreeUri(uri, friendlyName)
-            showChangePathDialog = false
-        }
-    }
 
     // Import Markdown file launcher
     val importMarkdownLauncher = rememberLauncherForActivityResult(
@@ -143,6 +135,23 @@ fun SettingsScreen(
                 e.printStackTrace()
             }
         }
+    }
+
+    if (showExportFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportFolderDialog = false },
+            title = { Text(stringResource(R.string.export_folder_all)) },
+            text = { Text(stringResource(R.string.export_folder_warning)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExportFolderDialog = false
+                    viewModel.exportToFolder(onlyCurrentNote = false)
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExportFolderDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        )
     }
 
     BackHandler {
@@ -360,7 +369,7 @@ fun SettingsScreen(
                 }
             }
 
-            // 2. Carpeta y Almacenamiento de Notas (.md)
+            // 2. Ubicación de la bóveda cifrada
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -421,40 +430,34 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
+                    OutlinedButton(
+                        onClick = { showChangePathDialog = true },
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, BorderSubtleWarm)
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                showChangePathDialog = true
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, BorderSubtleWarm)
-                        ) {
-                            Text(stringResource(R.string.settings_change_folder), color = TextPrimaryDark)
-                        }
+                        Text(stringResource(R.string.settings_change_folder), color = TextPrimaryDark)
+                    }
 
+                    if (hasLegacyMarkdown) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.legacy_md_message),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondaryMuted
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Button(
-                            onClick = { viewModel.syncAllNotesToMarkdown() },
+                            onClick = { viewModel.deleteLegacyMarkdown() },
                             enabled = !isSaving,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = TextPrimaryDark,
                                 contentColor = Color.White
                             )
                         ) {
-                            if (isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = Color.White
-                                )
-                            } else {
-                                Text(stringResource(R.string.settings_sync_md), fontWeight = FontWeight.Bold)
-                            }
+                            Text(stringResource(R.string.legacy_md_delete), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -724,6 +727,24 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     OutlinedButton(
+                        onClick = { showExportFolderDialog = true },
+                        enabled = !isExporting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("export_folder_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, BorderSubtleWarm),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimaryDark)
+                    ) {
+                        Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.export_folder_all))
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedButton(
                         onClick = {
                             importMarkdownLauncher.launch(arrayOf("text/*", "text/plain", "application/octet-stream"))
                         },
@@ -859,20 +880,6 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondaryMuted
                     )
-
-                    // Botón directo para abrir el Explorador de Archivos
-                    Button(
-                        onClick = { folderPickerLauncher.launch(null) },
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = TextPrimaryDark)
-                    ) {
-                        Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.lock_open_explorer_btn), fontWeight = FontWeight.Bold)
-                    }
-
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
                     // Documentos
                     Row(

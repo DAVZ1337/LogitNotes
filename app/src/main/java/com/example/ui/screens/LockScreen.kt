@@ -1,12 +1,5 @@
 package com.example.ui.screens
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-import androidx.documentfile.provider.DocumentFile
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -98,26 +91,12 @@ fun LockScreen(
     val unlockError by viewModel.unlockError.collectAsState()
     val vaultOwnerName by viewModel.vaultOwnerName.collectAsState()
 
-    val context = LocalContext.current
     var vaultNameInput by remember { mutableStateOf("") }
-    var storageOption by remember { mutableStateOf("SAF_TREE") }
-    var customTreeUri by remember { mutableStateOf<Uri?>(null) }
-    var customFolderName by remember { mutableStateOf<String?>(null) }
+    var storageOption by remember { mutableStateOf("SANDBOX") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var enableBiometrics by remember { mutableStateOf(viewModel.isBiometricAvailable) }
     var isPasswordVisible by remember { mutableStateOf(false) }
-
-    val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            customTreeUri = uri
-            storageOption = "SAF_TREE"
-            val doc = DocumentFile.fromTreeUri(context, uri)
-            customFolderName = doc?.name ?: context.getString(R.string.chosen_folder_fallback)
-        }
-    }
 
     val biometricPromptTitle = stringResource(R.string.lock_biometric_prompt_title)
     val biometricPromptSubtitle = stringResource(R.string.lock_biometric_prompt_subtitle)
@@ -368,7 +347,7 @@ fun LockScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // 2. Carpeta donde se guardarán las notas (.md)
+                        // 2. Dónde se guarda la bóveda cifrada
                         Text(
                             text = stringResource(R.string.lock_notes_folder_label),
                             style = MaterialTheme.typography.labelMedium.copy(
@@ -380,86 +359,7 @@ fun LockScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Opción 1: Elegir con el Explorador de Archivos
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    storageOption = "SAF_TREE"
-                                    folderPickerLauncher.launch(null)
-                                },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (storageOption == "SAF_TREE") CanvasBgWarm else Color.Transparent,
-                            border = BorderStroke(
-                                1.5.dp,
-                                if (storageOption == "SAF_TREE") TextPrimaryDark else BorderSubtleWarm
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(
-                                        selected = storageOption == "SAF_TREE",
-                                        onClick = {
-                                            storageOption = "SAF_TREE"
-                                            if (customTreeUri == null) folderPickerLauncher.launch(null)
-                                        },
-                                        colors = RadioButtonDefaults.colors(selectedColor = TextPrimaryDark)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.lock_pick_explorer_title),
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = TextPrimaryDark
-                                        )
-                                        Text(
-                                            text = if (customFolderName != null)
-                                                stringResource(R.string.lock_selected_folder_prefix, customFolderName!!)
-                                            else
-                                                stringResource(R.string.lock_pick_explorer_desc),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (customFolderName != null) EmeraldSecurity else TextSecondaryMuted,
-                                                fontWeight = if (customFolderName != null) FontWeight.Bold else FontWeight.Normal
-                                            )
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                Button(
-                                    onClick = {
-                                        storageOption = "SAF_TREE"
-                                        folderPickerLauncher.launch(null)
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(40.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (customFolderName != null) CanvasBgWarm else TextPrimaryDark,
-                                        contentColor = if (customFolderName != null) TextPrimaryDark else Color.White
-                                    ),
-                                    border = if (customFolderName != null) BorderStroke(1.dp, BorderSubtleWarm) else null
-                                ) {
-                                    Icon(
-                                        imageVector = if (customFolderName != null) Icons.Default.Check else Icons.Default.FolderOpen,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(if (customFolderName != null) R.string.lock_change_picked_folder else R.string.lock_open_explorer_btn),
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Opción 2: Documentos Predeterminada
+                        // Opción 1: Documentos
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -499,7 +399,7 @@ fun LockScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Opción 3: Almacenamiento Interno Protegido
+                        // Opción 2: Almacenamiento Interno Protegido
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -702,8 +602,7 @@ fun LockScreen(
                                         name = name,
                                         password = password,
                                         enableBiometric = enableBiometrics,
-                                        storageType = storageOption,
-                                        treeUri = if (storageOption == "SAF_TREE") customTreeUri else null
+                                        storageType = storageOption
                                     )
                                 }
                             },

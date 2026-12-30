@@ -416,6 +416,13 @@ class NotePdfExporter(
         val out = SpannableStringBuilder()
         var i = 0
         while (i < text.length) {
+            // On paper a link to another note is only its text
+            val link = if (text.startsWith("[[", i)) NOTE_LINK.matchAt(text, i) else null
+            if (link != null) {
+                out.append(shownText(link))
+                i = link.range.last + 1
+                continue
+            }
             when {
                 text[i] == '`' -> {
                     val end = text.indexOf('`', i + 1)

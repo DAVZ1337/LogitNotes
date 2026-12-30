@@ -1,5 +1,8 @@
 package com.example.model
 
+import com.example.data.NOTE_LINK
+import com.example.data.shownText
+
 data class Note(
     val id: String,
     val title: String,
@@ -15,6 +18,7 @@ data class Note(
     val previewSnippet: String
         get() {
             val clean = content.replace(Regex("#+\\s*"), "")
+                .replace(NOTE_LINK) { shownText(it) }
                 .replace(Regex("\\[.*?\\]\\(.*?\\)"), "")
                 .replace(Regex("[*_~`]"), "")
                 .trim()

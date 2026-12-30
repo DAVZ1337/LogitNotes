@@ -55,7 +55,8 @@ Tus notas permanecen bajo tu control.
 
 - Creación y organización de notas.
 - Editor de texto.
-- Exportación de notas en Markdown (`.md`).
+- Enlaces entre notas con `[[Título de la nota]]`, que se actualizan al renombrarla, y un grafo con todas las conexiones.
+- Exportación de notas en Markdown (`.md`), sin cifrar y solo cuando se pide, ordenadas en `LogitNotes/<carpeta>/`.
 - Exportación de documentos.
 - Adjuntos.
 - Interfaz minimalista.

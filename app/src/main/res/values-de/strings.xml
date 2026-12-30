@@ -18,7 +18,6 @@
     <string name="error_master_password_length">Das Master-Passwort muss mindestens 4 Zeichen lang sein</string>
     <string name="default_vault_name">Mein Tresor</string>
     <string name="error_init_vault">Fehler beim Initialisieren des Tresors</string>
-    <string name="status_folder_configured">Ordner konfiguriert: %1$s</string>
     <string name="error_wrong_password">Falsches Master-Passwort</string>
     <string name="error_biometric_auth">Biometrischer Authentifizierungsfehler</string>
     <string name="default_new_folder">Neuer Ordner</string>
@@ -29,7 +28,6 @@
     <string name="default_untitled_note">Unbenannte Notiz</string>
     <string name="status_folder_updated">Ordner aktualisiert: %1$s</string>
     <string name="status_folder_move_error">Tresor konnte nicht verschoben werden. Der bisherige Ordner wird weiter verwendet.</string>
-    <string name="status_notes_synced">Notizen im .md-Format synchronisiert</string>
     <string name="status_note_deleted">Notiz gelöscht</string>
     <string name="default_note_with_attachment">Notiz mit Anhang</string>
     <string name="default_note_title">Notiz</string>
@@ -62,14 +60,9 @@
     <string name="lock_open_vault_btn">Tresor öffnen</string>
     <string name="lock_vault_name_label">Tresorname</string>
     <string name="lock_vault_name_placeholder">z. B. Alex, Mein geheimer Tresor...</string>
-    <string name="lock_notes_folder_label">Ordner zum Speichern der Notizen (.md):</string>
-    <string name="lock_pick_explorer_title">Mit Datei-Explorer wählen</string>
-    <string name="lock_selected_folder_prefix">✓ Ordner: %1$s</string>
-    <string name="lock_pick_explorer_desc">Dateimanager öffnen, um einen Ordner auszuwählen</string>
-    <string name="lock_change_picked_folder">Gewählten Ordner ändern</string>
-    <string name="lock_open_explorer_btn">Datei-Explorer öffnen</string>
+    <string name="lock_notes_folder_label">Speicherort des verschlüsselten Tresors:</string>
     <string name="lock_documents_title">Standard-Dokumentenordner</string>
-    <string name="lock_documents_desc">Speichert direkt in Documents/LogitNotes</string>
+    <string name="lock_documents_desc">Verschlüsselte Dateien in Documents/LogitNotes</string>
     <string name="lock_sandbox_title">Geschützter interner Speicher</string>
     <string name="lock_sandbox_desc">In der App isoliert für maximale Privatsphäre</string>
     <string name="lock_master_password_min">Master-Passwort (Min. 4 Zeichen)</string>
@@ -83,7 +76,6 @@
     <string name="lock_biometric_switch_desc">Schnelles und sicheres biometrisches Entsperren</string>
     <string name="lock_create_vault_btn">Verschlüsselten Tresor erstellen</string>
     <string name="lock_footer_crypto">Militärische AES-256-GCM &amp; PBKDF2-Verschlüsselung (100k Iterationen)</string>
-    <string name="chosen_folder_fallback">Ausgewählter Ordner</string>
 
     <!-- VaultListScreen -->
     <string name="cd_new_note">Neue Notiz</string>
@@ -168,11 +160,10 @@
     <string name="settings_local_storage_desc">Ihre Notizen werden ausschließlich lokal mit AES-256-GCM-Verschlüsselung gespeichert. Keine Server, keine Telemetrie, keine externen Abhängigkeiten.</string>
     <string name="settings_crypto_title">Militärische AES-256-GCM-Verschlüsselung</string>
     <string name="settings_crypto_desc">Schlüssel abgeleitet mit PBKDF2 (100.000 Iterationen)</string>
-    <string name="settings_folder_title">Notizordner (.md)</string>
-    <string name="settings_folder_desc">Jede Notiz wird automatisch als Standard-.md-Datei in diesem Ordner gespeichert, organisiert in Unterordnern:</string>
+    <string name="settings_folder_title">Speicherort des Tresors</string>
+    <string name="settings_folder_desc">Ihre Notizen werden nur verschlüsselt gespeichert. Anhänge, PDFs und Zeichnungen liegen verschlüsselt in diesem Ordner:</string>
     <string name="settings_active_path">Aktiver Pfad:</string>
     <string name="settings_change_folder">Ordner ändern</string>
-    <string name="settings_sync_md">.md synchronisieren</string>
     <string name="settings_security_title">Sicherheit &amp; Sperre</string>
     <string name="settings_biometric_title">Biometrisches Entsperren</string>
     <string name="settings_biometric_desc">Mit Fingerabdruck oder Gesichtserkennung öffnen</string>
@@ -192,20 +183,17 @@
     <string name="spec_attachments_count">Anhänge</string>
     <string name="spec_disk_size">Speicherplatz</string>
     <string name="spec_save_location">Speicherort</string>
-    <string name="dialog_select_folder_title">Notizordner wählen</string>
-    <string name="dialog_select_folder_desc">Wählen Sie, wie .md-Dateien gespeichert werden sollen:</string>
+    <string name="dialog_select_folder_title">Speicherort des Tresors wählen</string>
+    <string name="dialog_select_folder_desc">Wählen Sie, wo der verschlüsselte Tresor gespeichert wird:</string>
     <string name="storage_documents_option">Dokumentenordner (Documents/LogitNotes)</string>
     <string name="storage_downloads_option">Download-Ordner (Download/LogitNotes)</string>
     <string name="storage_sandbox_option">Geschützter interner Speicher</string>
 
     <!-- VaultFileManager -->
-    <string name="storage_desc_saf">Explorer-Ordner (%1$s)</string>
     <string name="storage_desc_documents">Dokumentenordner (%1$s)</string>
     <string name="storage_desc_downloads">Download-Ordner (%1$s)</string>
     <string name="storage_desc_custom">Benutzerdefinierter Pfad (%1$s)</string>
     <string name="storage_desc_sandbox">Geschützter interner Speicher (%1$s)</string>
-    <string name="storage_saf_fallback">Datei-Explorer-Ordner</string>
-    <string name="storage_saf_explorer">Datei-Explorer (%1$s)</string>
 
     <!-- PDF Viewer & Annotator -->
     <string name="pdf_badge_label">PDF</string>
@@ -317,4 +305,30 @@
     <string name="canvas_export_empty">Zeichne zuerst etwas</string>
     <string name="canvas_clear_title">Leinwand leeren?</string>
     <string name="canvas_clear_message">Alle Striche entfernen?</string>
+
+    <!-- Unencrypted .md files from versions up to 3.5.1 -->
+    <string name="legacy_md_title">Unverschlüsselte Kopien löschen?</string>
+    <string name="legacy_md_message">Frühere Versionen speicherten Ihre Notizen auch als .md-Dateien, die jeder ohne Passwort lesen kann. Die App erstellt sie nicht mehr. Ihre Notizen bleiben im verschlüsselten Tresor. Wenn Sie diese Dateien mit einer anderen App bearbeitet haben, sichern Sie zuerst Ihre Änderungen.</string>
+    <string name="legacy_md_delete">Unverschlüsselte Kopien löschen</string>
+    <string name="legacy_md_not_now">Nicht jetzt</string>
+    <string name="legacy_md_deleted">Unverschlüsselte Kopien gelöscht</string>
+    <string name="legacy_md_some_left">Einige unverschlüsselte Kopien konnten nicht gelöscht werden. Prüfen Sie den Ordner LogitNotes.</string>
+
+    <!-- Note links, graph and .md export -->
+    <string name="graph_title">Graph</string>
+    <string name="graph_of">Verbindungen von %1$s</string>
+    <string name="graph_size">Graph mit %1$d Notizen und %2$d Verbindungen</string>
+    <string name="graph_whole_vault">Ganzen Tresor zeigen</string>
+    <string name="graph_connections">Verbindungen zeigen</string>
+    <string name="graph_show_all">Alles zeigen</string>
+    <string name="graph_find">Notiz suchen</string>
+    <string name="graph_no_results">Keine Ergebnisse</string>
+    <string name="graph_empty">Keine Notizen</string>
+    <string name="graph_loose">Ohne Verbindung: %1$d</string>
+    <string name="graph_missing">Nicht erstellt: %1$d</string>
+    <string name="toolbar_link_note">Andere Notiz verknüpfen</string>
+    <string name="export_folder_note">.md in LogitNotes speichern (unverschlüsselt)</string>
+    <string name="export_folder_all">.md-Dateien im Ordner LogitNotes speichern</string>
+    <string name="export_folder_warning">Von jeder Notiz wird eine Kopie in LogitNotes gespeichert, mit einem Ordner für jeden Ordner des Tresors. Jeder kann diese Dateien ohne Passwort lesen. Sie ändern sich nur, wenn Sie erneut exportieren, und beim Löschen einer Notiz bleibt ihre Datei erhalten.</string>
+    <string name="export_folder_done">Gespeicherte Notizen: %1$d, in %2$s</string>
 </resources>
