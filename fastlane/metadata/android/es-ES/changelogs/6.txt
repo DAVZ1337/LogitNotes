@@ -1,0 +1,5 @@
+• Enlaces entre notas con [[Título]], que se actualizan al renombrar la nota
+• Grafo con todas las conexiones de la bóveda, o las de una sola nota
+• Las notas se guardan solo cifradas: ya no se crean copias .md, y la app ofrece borrar las antiguas
+• Al exportar, los .md quedan ordenados por carpetas dentro de LogitNotes
+• Exportar el ZIP ya no falla con títulos repetidos

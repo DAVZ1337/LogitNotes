@@ -28,7 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,31 +42,59 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.NOTE_LINK
+import com.example.data.shownText
 import com.example.ui.theme.CyanAccent
+import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldLight
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.RoseError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val INLINE_IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(attachment://([^)]+)\)""")
 
+/** What the links between notes do. */
+class NoteLinks(val exists: (String) -> Boolean, val open: (String) -> Unit)
+
+private val LocalNoteLinks = compositionLocalOf<NoteLinks?> { null }
+
+@Composable
+private fun inlineMarkdown(text: String): AnnotatedString = parseInlineMarkdown(text, LocalNoteLinks.current)
+
 @Composable
 fun MarkdownViewer(
     markdownText: String,
+    noteLinks: NoteLinks?,
     modifier: Modifier = Modifier,
     onCheckboxToggle: ((lineIndex: Int, isChecked: Boolean) -> Unit)? = null,
     imageLoader: (suspend (String) -> ByteArray?)? = null,
     onImageClick: ((ByteArray, String) -> Unit)? = null
+) = CompositionLocalProvider(LocalNoteLinks provides noteLinks) {
+    MarkdownViewer(markdownText, modifier, onCheckboxToggle, imageLoader, onImageClick)
+}
+
+@Composable
+private fun MarkdownViewer(
+    markdownText: String,
+    modifier: Modifier,
+    onCheckboxToggle: ((lineIndex: Int, isChecked: Boolean) -> Unit)?,
+    imageLoader: (suspend (String) -> ByteArray?)?,
+    onImageClick: ((ByteArray, String) -> Unit)?
 ) {
     val lines = markdownText.lines()
     var inCodeBlock = false
@@ -134,7 +164,7 @@ fun MarkdownViewer(
             when {
                 trimmed.startsWith("#### ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("#### ")),
+                        text = inlineMarkdown(trimmed.removePrefix("#### ")),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -144,7 +174,7 @@ fun MarkdownViewer(
                 }
                 trimmed.startsWith("### ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("### ")),
+                        text = inlineMarkdown(trimmed.removePrefix("### ")),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -154,7 +184,7 @@ fun MarkdownViewer(
                 }
                 trimmed.startsWith("## ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("## ")),
+                        text = inlineMarkdown(trimmed.removePrefix("## ")),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
@@ -164,7 +194,7 @@ fun MarkdownViewer(
                 }
                 trimmed.startsWith("# ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("# ")),
+                        text = inlineMarkdown(trimmed.removePrefix("# ")),
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onBackground
@@ -205,7 +235,7 @@ fun MarkdownViewer(
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
-                            text = parseInlineMarkdown(trimmed.substring(2)),
+                            text = inlineMarkdown(trimmed.substring(2)),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -229,7 +259,7 @@ fun MarkdownViewer(
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
-                            text = parseInlineMarkdown(content),
+                            text = inlineMarkdown(content),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -256,7 +286,7 @@ fun MarkdownViewer(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = parseInlineMarkdown(trimmed.removePrefix("> ")),
+                                text = inlineMarkdown(trimmed.removePrefix("> ")),
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontStyle = FontStyle.Italic,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -268,7 +298,7 @@ fun MarkdownViewer(
                 // Regular Paragraph
                 trimmed.isNotEmpty() -> {
                     Text(
-                        text = parseInlineMarkdown(line),
+                        text = inlineMarkdown(line),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             lineHeight = 24.sp
                         ),
@@ -310,7 +340,7 @@ private fun ChecklistItem(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = parseInlineMarkdown(text),
+            text = inlineMarkdown(text),
             style = MaterialTheme.typography.bodyLarge.copy(
                 textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None,
                 color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -435,12 +465,34 @@ private fun EmbeddedAttachmentImage(
 }
 
 /**
- * Parses inline formatting: **bold**, *italic*, `code`, #tag, ~~strikethrough~~, ==highlight==, [link](url)
+ * Parses inline formatting: **bold**, *italic*, `code`, #tag, ~~strikethrough~~, ==highlight==, [link](url), [[note]]
  */
-fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString {
+fun parseInlineMarkdown(text: String, noteLinks: NoteLinks? = null): AnnotatedString {
+    // Links also work inside bold, italic, strikethrough and highlight
+    fun inside(from: Int, to: Int): AnnotatedString = text.substring(from, to).let {
+        if ("[[" in it) parseInlineMarkdown(it, noteLinks) else AnnotatedString(it)
+    }
     return buildAnnotatedString {
         var i = 0
         while (i < text.length) {
+            val noteLink = if (text.startsWith("[[", i)) NOTE_LINK.matchAt(text, i) else null
+            if (noteLink != null) {
+                val title = noteLink.groupValues[1].trim()
+                if (noteLinks == null) {
+                    append(shownText(noteLink))
+                } else {
+                    val style = SpanStyle(
+                        color = if (noteLinks.exists(title)) EmeraldDark else RoseError,
+                        textDecoration = TextDecoration.Underline,
+                        fontWeight = FontWeight.Medium
+                    )
+                    withLink(LinkAnnotation.Clickable(title, TextLinkStyles(style)) { noteLinks.open(title) }) {
+                        append(shownText(noteLink))
+                    }
+                }
+                i = noteLink.range.last + 1
+                continue
+            }
             when {
                 // Inline Code: `code`
                 text[i] == '`' -> {
@@ -466,7 +518,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                     val end = text.indexOf("**", i + 2)
                     if (end != -1) {
                         pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                        append(text.substring(i + 2, end))
+                        append(inside(i + 2, end))
                         pop()
                         i = end + 2
                     } else {
@@ -479,7 +531,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                     val end = text.indexOf("~~", i + 2)
                     if (end != -1) {
                         pushStyle(SpanStyle(textDecoration = TextDecoration.LineThrough))
-                        append(text.substring(i + 2, end))
+                        append(inside(i + 2, end))
                         pop()
                         i = end + 2
                     } else {
@@ -497,7 +549,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                                 color = Color(0xFF1E1E1C)
                             )
                         )
-                        append(text.substring(i + 2, end))
+                        append(inside(i + 2, end))
                         pop()
                         i = end + 2
                     } else {
@@ -536,7 +588,7 @@ fun parseInlineMarkdown(text: String): androidx.compose.ui.text.AnnotatedString 
                     val end = text.indexOf('*', i + 1)
                     if (end != -1 && end > i + 1) {
                         pushStyle(SpanStyle(fontStyle = FontStyle.Italic))
-                        append(text.substring(i + 1, end))
+                        append(inside(i + 1, end))
                         pop()
                         i = end + 1
                     } else {

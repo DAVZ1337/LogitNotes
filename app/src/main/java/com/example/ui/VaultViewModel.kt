@@ -9,11 +9,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.R
 import com.example.data.CanvasStorageManager
+import com.example.data.LinkIndex
 import com.example.data.NotePdfExporter
+import com.example.data.NoteTitles
 import com.example.data.PdfStorageManager
+import com.example.data.Point
 import com.example.data.VaultFileManager
 import com.example.data.VaultRepository
+import com.example.data.canBeLinked
 import com.example.data.local.VaultDatabase
+import com.example.data.renameLinks
 import com.example.model.Note
 import com.example.model.NoteAttachment
 import com.example.model.NoteCanvasData
@@ -22,11 +27,17 @@ import com.example.model.PdfStroke
 import com.example.model.VaultStats
 import com.example.security.BiometricHelper
 import com.example.security.CryptoManager
+import com.example.ui.screens.GraphViewport
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -80,6 +91,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         data class PdfAnnotator(val pdfId: String) : Screen
         data class InfiniteCanvas(val noteId: String) : Screen
         object DocumentScanner : Screen
+
+        /** The whole vault, or only a note and the ones near it. */
+        data class Graph(val noteId: String?) : Screen
         object Trash : Screen
         object Settings : Screen
     }
@@ -115,6 +129,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             matchesFolder && matchesTag && matchesQuery
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Links between notes
+    val noteTitles = allNotesFlow.map { NoteTitles(it) }.flowOn(Dispatchers.Default)
+    val noteGraph = flow {
+        val index = LinkIndex()
+        emitAll(allNotesFlow.map { index.build(it) })
+    }.flowOn(Dispatchers.Default)
+
+    /** Where the graph was, so that coming back from a note finds it the same. */
+    var graphPoints: Map<String, Point> = emptyMap()
+    var graphViews: Map<Screen.Graph, GraphViewport> = emptyMap()
 
     // Vault Owner Name (from CryptoManager / user setup)
     private val appPrefs = application.getSharedPreferences("vault_user_profile", Context.MODE_PRIVATE)
@@ -200,6 +225,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _vaultStorageType = MutableStateFlow(fileManager.getVaultLocationType())
     val vaultStorageType: StateFlow<String> = _vaultStorageType.asStateFlow()
 
+    // Plain .md files left by versions up to 3.5.1
+    private val _hasLegacyMarkdown = MutableStateFlow(repository.hasLegacyMarkdown())
+    val hasLegacyMarkdown: StateFlow<Boolean> = _hasLegacyMarkdown.asStateFlow()
+
+    private val _showLegacyMarkdownPrompt = MutableStateFlow(
+        _hasLegacyMarkdown.value && !appPrefs.getBoolean("legacy_md_prompt_seen", false)
+    )
+    val showLegacyMarkdownPrompt: StateFlow<Boolean> = _showLegacyMarkdownPrompt.asStateFlow()
+
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
@@ -261,6 +295,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppBackgrounded() {
         lastBackgroundTimestampMs = System.currentTimeMillis()
+        if (_currentScreen.value is Screen.NoteDetail) finishRename()
     }
 
     fun onAppForegrounded() {
@@ -309,20 +344,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         name: String,
         password: String,
         enableBiometric: Boolean,
-        storageType: String = "DOCUMENTS",
-        customStoragePath: String? = null,
-        treeUri: Uri? = null
+        storageType: String = "SANDBOX",
+        customStoragePath: String? = null
     ) {
         if (password.length < 4) {
             _unlockError.value = localizedContext().getString(R.string.error_master_password_length)
             return
         }
         val cleanName = name.trim().ifBlank { localizedContext().getString(R.string.default_vault_name) }
-        if (treeUri != null) {
-            fileManager.setVaultTreeUri(treeUri)
-        } else {
-            fileManager.setVaultLocation(storageType, customStoragePath)
-        }
+        fileManager.setVaultLocation(storageType, customStoragePath)
         _vaultStoragePath.value = fileManager.getVaultStoragePath()
         _vaultStorageType.value = fileManager.getVaultLocationType()
         val success = cryptoManager.setupVault(cleanName, password, enableBiometric)
@@ -335,19 +365,6 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             refreshPdfList()
         } else {
             _unlockError.value = localizedContext().getString(R.string.error_init_vault)
-        }
-    }
-
-    fun setVaultTreeUri(uri: Uri, friendlyName: String? = null) {
-        fileManager.setVaultTreeUri(uri, friendlyName)
-        _vaultStoragePath.value = fileManager.getVaultStoragePath()
-        _vaultStorageType.value = fileManager.getVaultLocationType()
-        viewModelScope.launch {
-            _isSaving.value = true
-            saveMutex.withLock { repository.syncAllNotesToMarkdown() }
-            _isSaving.value = false
-            refreshVaultStats()
-            _statusMessage.value = localizedContext().getString(R.string.status_folder_configured, _vaultStoragePath.value)
         }
     }
 
@@ -376,6 +393,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lockVault() {
+        linkedTitle = ""
         cryptoManager.lockVault()
         repository.clearDecryptedCache()
         pdfStorageManager.clearTempFiles()
@@ -384,6 +402,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _isUnlocked.value = false
         _currentScreen.value = Screen.VaultList
         _editingNoteId.value = null
+        backStack.clear()
+        graphPoints = emptyMap()
+        graphViews = emptyMap()
     }
 
     fun clearUnlockError() {
@@ -391,7 +412,45 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Navigation
+    /** The notes and graphs that led to the current screen through links. */
+    private val backStack = ArrayDeque<Screen>()
+
+    /** Opens a screen that goes back to this one. */
+    fun openFromHere(screen: Screen) {
+        val here = _currentScreen.value
+        val origin = if (here is Screen.NoteDetail) Screen.NoteDetail(_editingNoteId.value) else here
+        navigateTo(screen)
+        if (origin != screen) backStack.addLast(origin)
+    }
+
+    fun goBack() {
+        val previous = backStack.removeLastOrNull() ?: Screen.VaultList
+        navigateTo(previous)
+    }
+
+    /** Opens the note that a link names, or creates it if there is none. */
+    fun openLink(title: String, folder: String) {
+        viewModelScope.launch {
+            val existing = NoteTitles(repository.getActiveNotes()).find(title, folder)?.id
+            if (!_isUnlocked.value) return@launch
+            val id = existing ?: try {
+                saveMutex.withLock { repository.saveNote(null, title.trim(), "", folder, emptyList()) }
+            } catch (e: SecurityException) {
+                // The vault was locked meanwhile
+                return@launch
+            }
+            if (!_isUnlocked.value) return@launch
+            openFromHere(Screen.NoteDetail(id))
+            if (existing == null) _isPreviewMode.value = false
+        }
+    }
+
     fun navigateTo(screen: Screen) {
+        if (_currentScreen.value is Screen.NoteDetail) {
+            saveCurrentNote()
+            finishRename()
+        }
+        if (screen is Screen.VaultList || _currentScreen.value is Screen.VaultList) backStack.clear()
         _currentScreen.value = screen
         if (screen is Screen.NoteDetail) {
             loadNote(screen.noteId)
@@ -473,6 +532,35 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _selectedTag.value = if (_selectedTag.value == tag) null else tag
     }
 
+    // The title that the links to the open note have. They are updated once the new title is
+    // finished, because half a title could be the title of another note.
+    private var linkedTitle = ""
+
+    fun finishRename() {
+        val id = _editingNoteId.value ?: return
+        val old = linkedTitle
+        val new = _noteTitle.value.trim()
+        if (isDeletingNote || old.isBlank() || old == new || !canBeLinked(new)) return
+        linkedTitle = new
+        val session = editSession
+        viewModelScope.launch {
+            val changed = saveMutex.withLock {
+                try {
+                    repository.renameNoteLinks(id, old, new)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    emptySet()
+                }
+            }
+            if (id in changed && session == editSession) {
+                updateNoteContent(renameLinks(_noteContent.value, old, new))
+                saveCurrentNote()
+            }
+        }
+    }
+
     private var isDeletingNote = false
 
     private var loadNoteJob: kotlinx.coroutines.Job? = null
@@ -503,6 +591,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         // Saved notes open in View (Preview) Mode; new notes open in Edit Mode
         _isPreviewMode.value = noteId != null
         _lastSavedTime.value = null
+        linkedTitle = ""
         _noteTitle.value = ""
         _noteContent.value = ""
         if (noteId == null) {
@@ -519,6 +608,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 val note = saveMutex.withLock { repository.getDecryptedNoteById(noteId) }
                 if (note != null) {
                     _noteTitle.value = note.title
+                    linkedTitle = note.title
                     _noteContent.value = note.content
                     _noteFolder.value = note.folder
                     _noteTags.value = note.tags
@@ -642,9 +732,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSaving.value = true
             val moved = saveMutex.withLock {
-                fileManager.changeVaultLocation(type, customPath).also { ok ->
-                    if (ok) repository.syncAllNotesToMarkdown()
-                }
+                fileManager.changeVaultLocation(type, customPath)
             }
             _isSaving.value = false
             _vaultStoragePath.value = fileManager.getVaultStoragePath()
@@ -659,13 +747,24 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun syncAllNotesToMarkdown() {
+    fun deleteLegacyMarkdown() {
+        dismissLegacyMarkdownPrompt()
         viewModelScope.launch {
             _isSaving.value = true
-            saveMutex.withLock { repository.syncAllNotesToMarkdown() }
+            val allDeleted = saveMutex.withLock { repository.deleteLegacyMarkdown() }
             _isSaving.value = false
-            _statusMessage.value = localizedContext().getString(R.string.status_notes_synced)
+            _hasLegacyMarkdown.value = !allDeleted
+            val message = localizedContext().getString(
+                if (allDeleted) R.string.legacy_md_deleted else R.string.legacy_md_some_left
+            )
+            // The prompt can be answered on any screen, and only Settings shows the status message
+            android.widget.Toast.makeText(getApplication(), message, android.widget.Toast.LENGTH_LONG).show()
         }
+    }
+
+    fun dismissLegacyMarkdownPrompt() {
+        appPrefs.edit().putBoolean("legacy_md_prompt_seen", true).apply()
+        _showLegacyMarkdownPrompt.value = false
     }
 
     fun deleteCurrentNote() {
@@ -849,6 +948,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             )
             val exportedFile = repository.exportNoteToMarkdownFile(currentNote)
             shareFile(context, exportedFile, "text/markdown", locCtx.getString(R.string.share_export_markdown))
+        }
+    }
+
+    /** Writes one note, or all of them, as plain .md files in the LogitNotes folder. */
+    fun exportToFolder(onlyCurrentNote: Boolean) {
+        viewModelScope.launch {
+            val locCtx = localizedContext()
+            _isExporting.value = true
+            val message = try {
+                saveCurrentNote()
+                // After the pending saves, so the files have the last changes
+                val notes = saveMutex.withLock { repository.getActiveNotes() }
+                    .filter { !onlyCurrentNote || it.id == _editingNoteId.value }
+                val folder = repository.exportNotesToFolder(notes).path
+                    .removePrefix(android.os.Environment.getExternalStorageDirectory().path + "/")
+                locCtx.getString(R.string.export_folder_done, notes.size, folder)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                locCtx.getString(R.string.status_export_error, e.message ?: "")
+            } finally {
+                _isExporting.value = false
+            }
+            android.widget.Toast.makeText(getApplication(), message, android.widget.Toast.LENGTH_LONG).show()
         }
     }
 

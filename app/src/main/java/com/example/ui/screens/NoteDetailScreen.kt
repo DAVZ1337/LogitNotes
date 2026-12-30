@@ -118,6 +118,15 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.AddLink
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.data.canBeLinked
+import com.example.ui.components.NoteLinks
 import com.example.R
 import com.example.model.NoteAttachment
 import com.example.ui.VaultViewModel
@@ -170,6 +179,7 @@ fun NoteDetailScreen(
         }
     }
 
+    val noteTitles by viewModel.noteTitles.collectAsState(initial = null)
     var isDeletedLocally by remember { mutableStateOf(false) }
 
     // Fast debounced automatic save (400ms) - only while editing
@@ -204,6 +214,7 @@ fun NoteDetailScreen(
     var newTagInput by remember { mutableStateOf("") }
     var showFolderDialog by remember { mutableStateOf(false) }
     var newFolderInput by remember { mutableStateOf(folder) }
+    var showNotePicker by remember { mutableStateOf(false) }
     var showExportMenu by remember { mutableStateOf(false) }
     var fullscreenImage by remember { mutableStateOf<Pair<ByteArray, String>?>(null) }
 
@@ -452,6 +463,16 @@ fun NoteDetailScreen(
         viewModel.updateNoteContent(newText)
     }
 
+    fun insertNoteLink(noteTitle: String) {
+        val text = textFieldValue.text
+        pushUndoSnapshot(text)
+        val inserted = "[[$noteTitle]]"
+        val selection = textFieldValue.selection
+        val newText = text.replaceRange(selection.min, selection.max, inserted)
+        textFieldValue = TextFieldValue(newText, TextRange(selection.min + inserted.length))
+        viewModel.updateNoteContent(newText)
+    }
+
     fun insertImageEmbed(attachmentId: String) {
         val text = textFieldValue.text
         pushUndoSnapshot(text)
@@ -629,7 +650,7 @@ fun NoteDetailScreen(
         if (!isDeletedLocally) {
             viewModel.saveCurrentNote()
         }
-        viewModel.navigateTo(VaultViewModel.Screen.VaultList)
+        viewModel.goBack()
     }
 
     Scaffold(
@@ -705,7 +726,7 @@ fun NoteDetailScreen(
                             if (!isDeletedLocally) {
                                 viewModel.saveCurrentNote()
                             }
-                            viewModel.navigateTo(VaultViewModel.Screen.VaultList)
+                            viewModel.goBack()
                         },
                         modifier = Modifier.testTag("back_button")
                     ) {
@@ -780,6 +801,14 @@ fun NoteDetailScreen(
                                 onClick = {
                                     showExportMenu = false
                                     viewModel.exportCurrentNoteAsMarkdown(context)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.export_folder_note)) },
+                                leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
+                                onClick = {
+                                    showExportMenu = false
+                                    viewModel.exportToFolder(onlyCurrentNote = true)
                                 }
                             )
                         }
@@ -886,6 +915,20 @@ fun NoteDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                    }
+                    IconButton(
+                        onClick = {
+                            val id = viewModel.editingNoteId.value
+                            viewModel.openFromHere(VaultViewModel.Screen.Graph(id))
+                        },
+                        modifier = Modifier.testTag("note_graph_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Hub,
+                            contentDescription = stringResource(R.string.graph_connections),
+                            tint = EmeraldLight,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                     IconButton(
                         onClick = {
@@ -1088,6 +1131,7 @@ fun NoteDetailScreen(
                         toggleCode()
                     },
                     onInsertLink = { insertLinkTemplate() },
+                    onLinkNote = { showNotePicker = true },
                     onInsertImage = {
                         photoPickerLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -1113,6 +1157,10 @@ fun NoteDetailScreen(
                     ) {
                         MarkdownViewer(
                             markdownText = content,
+                            noteLinks = NoteLinks(
+                                exists = { noteTitles?.find(it, folder) != null || noteTitles == null },
+                                open = { viewModel.openLink(it, folder) }
+                            ),
                             onCheckboxToggle = { lineIdx, isChecked ->
                                 viewModel.toggleChecklistLine(lineIdx, isChecked)
                             },
@@ -1252,6 +1300,13 @@ fun NoteDetailScreen(
         )
     }
 
+    if (showNotePicker) {
+        NotePicker(viewModel, onClose = { showNotePicker = false }) { picked ->
+            showNotePicker = false
+            insertNoteLink(picked)
+        }
+    }
+
     // Change Folder Dialog
     if (showFolderDialog) {
         AlertDialog(
@@ -1354,6 +1409,51 @@ fun NoteDetailScreen(
     }
 }
 
+/** Chooses the note that a link goes to. */
+@Composable
+private fun NotePicker(viewModel: VaultViewModel, onClose: () -> Unit, onPick: (String) -> Unit) {
+    val notes by viewModel.allNotesFlow.collectAsState(initial = emptyList())
+    var query by remember { mutableStateOf("") }
+    val editingId = viewModel.editingNoteId.value
+    val matches = notes.filter {
+        it.id != editingId && canBeLinked(it.title) && it.title.contains(query.trim(), ignoreCase = true)
+    }.map { it.title.trim() }.distinct()
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.toolbar_link_note)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.graph_find)) },
+                    singleLine = true
+                )
+                if (matches.isEmpty()) {
+                    Text(stringResource(R.string.graph_no_results), Modifier.padding(vertical = 14.dp))
+                }
+                LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                    items(matches) { title ->
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(title) }
+                                .padding(vertical = 14.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
 @Composable
 private fun CanvasPreviewCard(onClick: () -> Unit) {
     Surface(
@@ -1422,6 +1522,7 @@ private fun MarkdownToolbar(
     onToggleQuote: () -> Unit,
     onToggleCode: () -> Unit,
     onInsertLink: () -> Unit,
+    onLinkNote: () -> Unit,
     onInsertImage: () -> Unit,
     onInsertDivider: () -> Unit
 ) {
@@ -1512,6 +1613,11 @@ private fun MarkdownToolbar(
                 icon = Icons.Default.Link,
                 label = stringResource(R.string.toolbar_link),
                 onClick = onInsertLink
+            )
+            ToolbarIconButton(
+                icon = Icons.Default.AddLink,
+                label = stringResource(R.string.toolbar_link_note),
+                onClick = onLinkNote
             )
             ToolbarIconButton(
                 icon = Icons.Default.Image,

@@ -1,0 +1,5 @@
+• Links between notes with [[Title]], updated when the note is renamed
+• Graph with every link in the vault, or those of a single note
+• Notes are only stored encrypted: no more .md copies, and the app offers to delete the old ones
+• Exported .md files are sorted by folder inside LogitNotes
+• Exporting the ZIP no longer fails with repeated titles

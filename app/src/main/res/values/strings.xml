@@ -18,7 +18,6 @@
     <string name="error_master_password_length">Master password must be at least 4 characters</string>
     <string name="default_vault_name">My Vault</string>
     <string name="error_init_vault">Error initializing vault</string>
-    <string name="status_folder_configured">Folder configured: %1$s</string>
     <string name="error_wrong_password">Incorrect master password</string>
     <string name="error_biometric_auth">Biometric authentication error</string>
     <string name="default_new_folder">New Folder</string>
@@ -29,7 +28,6 @@
     <string name="default_untitled_note">Untitled note</string>
     <string name="status_folder_updated">Folder updated: %1$s</string>
     <string name="status_folder_move_error">Could not move the vault. The previous folder is still in use.</string>
-    <string name="status_notes_synced">Notes synced to .md format</string>
     <string name="status_note_deleted">Note deleted</string>
     <string name="default_note_with_attachment">Note with attachment</string>
     <string name="default_note_title">Note</string>
@@ -62,14 +60,9 @@
     <string name="lock_open_vault_btn">Open Vault</string>
     <string name="lock_vault_name_label">Vault Name</string>
     <string name="lock_vault_name_placeholder">E.g. Alex, My Secret Vault...</string>
-    <string name="lock_notes_folder_label">Folder where notes (.md) will be saved:</string>
-    <string name="lock_pick_explorer_title">Choose with File Explorer</string>
-    <string name="lock_selected_folder_prefix">✓ Folder: %1$s</string>
-    <string name="lock_pick_explorer_desc">Open the file manager to choose any folder</string>
-    <string name="lock_change_picked_folder">Change Selected Folder</string>
-    <string name="lock_open_explorer_btn">Open File Explorer</string>
+    <string name="lock_notes_folder_label">Where the encrypted vault is stored:</string>
     <string name="lock_documents_title">Default Documents Folder</string>
-    <string name="lock_documents_desc">Saves directly to Documents/LogitNotes</string>
+    <string name="lock_documents_desc">Encrypted files in Documents/LogitNotes</string>
     <string name="lock_sandbox_title">Protected Internal Storage</string>
     <string name="lock_sandbox_desc">Isolated inside the app for maximum privacy</string>
     <string name="lock_master_password_min">Master Password (Min. 4 characters)</string>
@@ -83,7 +76,6 @@
     <string name="lock_biometric_switch_desc">Fast and secure biometric unlock</string>
     <string name="lock_create_vault_btn">Create Encrypted Vault</string>
     <string name="lock_footer_crypto">Military-grade AES-256-GCM &amp; PBKDF2 (100k iterations)</string>
-    <string name="chosen_folder_fallback">Selected folder</string>
 
     <!-- VaultListScreen -->
     <string name="cd_new_note">New Note</string>
@@ -168,11 +160,10 @@
     <string name="settings_local_storage_desc">Your notes are stored exclusively on your device\'s internal storage with AES-256-GCM encryption. No servers, no telemetry, and no external dependencies.</string>
     <string name="settings_crypto_title">Military-Grade AES-256-GCM</string>
     <string name="settings_crypto_desc">Key derived via PBKDF2 (100,000 iterations)</string>
-    <string name="settings_folder_title">Notes Folder (.md)</string>
-    <string name="settings_folder_desc">Each note is automatically saved as a standard .md file inside this folder, organized into subfolders:</string>
+    <string name="settings_folder_title">Vault Location</string>
+    <string name="settings_folder_desc">Your notes are only stored encrypted. Attachments, PDFs and drawings are stored encrypted in this folder:</string>
     <string name="settings_active_path">Active path:</string>
     <string name="settings_change_folder">Change Folder</string>
-    <string name="settings_sync_md">Sync .md</string>
     <string name="settings_security_title">Security &amp; Lock</string>
     <string name="settings_biometric_title">Biometric Unlock</string>
     <string name="settings_biometric_desc">Open with fingerprint or face recognition</string>
@@ -192,20 +183,17 @@
     <string name="spec_attachments_count">Attachments</string>
     <string name="spec_disk_size">Disk size</string>
     <string name="spec_save_location">Save location</string>
-    <string name="dialog_select_folder_title">Select Notes Folder</string>
-    <string name="dialog_select_folder_desc">Choose how you want to save .md files:</string>
+    <string name="dialog_select_folder_title">Select Vault Location</string>
+    <string name="dialog_select_folder_desc">Choose where to store the encrypted vault:</string>
     <string name="storage_documents_option">Documents Folder (Documents/LogitNotes)</string>
     <string name="storage_downloads_option">Downloads Folder (Download/LogitNotes)</string>
     <string name="storage_sandbox_option">Protected Internal Storage</string>
 
     <!-- VaultFileManager -->
-    <string name="storage_desc_saf">Explorer Folder (%1$s)</string>
     <string name="storage_desc_documents">Documents Folder (%1$s)</string>
     <string name="storage_desc_downloads">Downloads Folder (%1$s)</string>
     <string name="storage_desc_custom">Custom Path (%1$s)</string>
     <string name="storage_desc_sandbox">Protected Internal Storage (%1$s)</string>
-    <string name="storage_saf_fallback">File Explorer Folder</string>
-    <string name="storage_saf_explorer">File Explorer (%1$s)</string>
 
     <!-- PDF Viewer & Annotator -->
     <string name="pdf_badge_label">PDF</string>
@@ -329,4 +317,30 @@
     <string name="canvas_export_empty">Draw something before exporting</string>
     <string name="canvas_clear_title">Clear canvas?</string>
     <string name="canvas_clear_message">Remove all strokes from this canvas?</string>
+
+    <!-- Unencrypted .md files from versions up to 3.5.1 -->
+    <string name="legacy_md_title">Delete unencrypted copies?</string>
+    <string name="legacy_md_message">Earlier versions also saved your notes as .md files that anyone can read without the password. The app no longer creates them. Your notes stay in the encrypted vault. If you edited those files in another app, copy your changes first.</string>
+    <string name="legacy_md_delete">Delete unencrypted copies</string>
+    <string name="legacy_md_not_now">Not now</string>
+    <string name="legacy_md_deleted">Unencrypted copies deleted</string>
+    <string name="legacy_md_some_left">Some unencrypted copies could not be deleted. Check the LogitNotes folder.</string>
+
+    <!-- Note links, graph and .md export -->
+    <string name="graph_title">Graph</string>
+    <string name="graph_of">Links of %1$s</string>
+    <string name="graph_size">Graph with %1$d notes and %2$d links</string>
+    <string name="graph_whole_vault">Show the whole vault</string>
+    <string name="graph_connections">Show links</string>
+    <string name="graph_show_all">Show all</string>
+    <string name="graph_find">Find a note</string>
+    <string name="graph_no_results">No results</string>
+    <string name="graph_empty">No notes here</string>
+    <string name="graph_loose">Not linked: %1$d</string>
+    <string name="graph_missing">Not created: %1$d</string>
+    <string name="toolbar_link_note">Link another note</string>
+    <string name="export_folder_note">Save .md in LogitNotes (not encrypted)</string>
+    <string name="export_folder_all">Save .md files in the LogitNotes folder</string>
+    <string name="export_folder_warning">A copy of every note will be saved in LogitNotes, in one folder for each folder of the vault. Anyone can read these files without the password. They only change when you export again, and deleting a note does not delete its file.</string>
+    <string name="export_folder_done">Notes saved: %1$d, in %2$s</string>
 </resources>

@@ -18,7 +18,6 @@
     <string name="error_master_password_length">La password principale deve avere almeno 4 caratteri</string>
     <string name="default_vault_name">Il Mio Vault</string>
     <string name="error_init_vault">Errore durante l\'inizializzazione del vault</string>
-    <string name="status_folder_configured">Cartella configurata: %1$s</string>
     <string name="error_wrong_password">Password principale errata</string>
     <string name="error_biometric_auth">Errore di autenticazione biometrica</string>
     <string name="default_new_folder">Nuova Cartella</string>
@@ -29,7 +28,6 @@
     <string name="default_untitled_note">Nota senza titolo</string>
     <string name="status_folder_updated">Cartella aggiornata: %1$s</string>
     <string name="status_folder_move_error">Impossibile spostare la cassaforte. Si continua a usare la cartella precedente.</string>
-    <string name="status_notes_synced">Note sincronizzate in formato .md</string>
     <string name="status_note_deleted">Nota eliminata</string>
     <string name="default_note_with_attachment">Nota con allegato</string>
     <string name="default_note_title">Nota</string>
@@ -62,14 +60,9 @@
     <string name="lock_open_vault_btn">Apri Vault</string>
     <string name="lock_vault_name_label">Nome del Vault</string>
     <string name="lock_vault_name_placeholder">Es. Alex, Il Mio Vault Segreto...</string>
-    <string name="lock_notes_folder_label">Cartella in cui verranno salvate le note (.md):</string>
-    <string name="lock_pick_explorer_title">Scegli con Esplora File</string>
-    <string name="lock_selected_folder_prefix">✓ Cartella: %1$s</string>
-    <string name="lock_pick_explorer_desc">Apri il file manager per scegliere qualsiasi cartella</string>
-    <string name="lock_change_picked_folder">Cambia Cartella Scelta</string>
-    <string name="lock_open_explorer_btn">Apri Esplora File</string>
+    <string name="lock_notes_folder_label">Dove viene salvata la cassaforte cifrata:</string>
     <string name="lock_documents_title">Cartella Documenti Predefinita</string>
-    <string name="lock_documents_desc">Salva direttamente in Documents/LogitNotes</string>
+    <string name="lock_documents_desc">File cifrati in Documents/LogitNotes</string>
     <string name="lock_sandbox_title">Archiviazione Interna Protetta</string>
     <string name="lock_sandbox_desc">Isolata all\'interno dell\'app per la massima privacy</string>
     <string name="lock_master_password_min">Password Principale (Min. 4 caratteri)</string>
@@ -83,7 +76,6 @@
     <string name="lock_biometric_switch_desc">Sblocco biometrico rapido e sicuro</string>
     <string name="lock_create_vault_btn">Crea Vault Cifrato</string>
     <string name="lock_footer_crypto">Crittografia Militare AES-256-GCM e PBKDF2 (100k iterazioni)</string>
-    <string name="chosen_folder_fallback">Cartella scelta</string>
 
     <!-- VaultListScreen -->
     <string name="cd_new_note">Nuova Nota</string>
@@ -168,11 +160,10 @@
     <string name="settings_local_storage_desc">Le tue note sono archiviate esclusivamente sul dispositivo con crittografia AES-256-GCM. Nessun server, nessuna telemetria e nessuna dipendenza esterna.</string>
     <string name="settings_crypto_title">Crittografia Militare AES-256-GCM</string>
     <string name="settings_crypto_desc">Chiave derivata tramite PBKDF2 (100.000 iterazioni)</string>
-    <string name="settings_folder_title">Cartella Note (.md)</string>
-    <string name="settings_folder_desc">Ogni nota viene salvata automaticamente come file .md standard in questa cartella, organizzata in sottocartelle:</string>
+    <string name="settings_folder_title">Posizione della cassaforte</string>
+    <string name="settings_folder_desc">Le tue note vengono salvate solo cifrate. Allegati, PDF e disegni sono salvati cifrati in questa cartella:</string>
     <string name="settings_active_path">Percorso attivo:</string>
     <string name="settings_change_folder">Cambia Cartella</string>
-    <string name="settings_sync_md">Sincronizza .md</string>
     <string name="settings_security_title">Sicurezza e Blocco</string>
     <string name="settings_biometric_title">Sblocco Biometrico</string>
     <string name="settings_biometric_desc">Apri con impronta digitale o riconoscimento facciale</string>
@@ -192,20 +183,17 @@
     <string name="spec_attachments_count">Allegati</string>
     <string name="spec_disk_size">Dimensione su disco</string>
     <string name="spec_save_location">Posizione salvataggio</string>
-    <string name="dialog_select_folder_title">Seleziona Cartella Note</string>
-    <string name="dialog_select_folder_desc">Scegli come salvare i file .md:</string>
+    <string name="dialog_select_folder_title">Seleziona la posizione della cassaforte</string>
+    <string name="dialog_select_folder_desc">Scegli dove salvare la cassaforte cifrata:</string>
     <string name="storage_documents_option">Cartella Documenti (Documents/LogitNotes)</string>
     <string name="storage_downloads_option">Cartella Download (Download/LogitNotes)</string>
     <string name="storage_sandbox_option">Archiviazione Interna Protetta</string>
 
     <!-- VaultFileManager -->
-    <string name="storage_desc_saf">Cartella Esplora File (%1$s)</string>
     <string name="storage_desc_documents">Cartella Documenti (%1$s)</string>
     <string name="storage_desc_downloads">Cartella Download (%1$s)</string>
     <string name="storage_desc_custom">Percorso Personalizzato (%1$s)</string>
     <string name="storage_desc_sandbox">Archiviazione Interna Protetta (%1$s)</string>
-    <string name="storage_saf_fallback">Cartella in Esplora File</string>
-    <string name="storage_saf_explorer">Esplora File (%1$s)</string>
 
     <!-- PDF Viewer & Annotator -->
     <string name="pdf_badge_label">PDF</string>
@@ -317,4 +305,30 @@
     <string name="canvas_export_empty">Disegna prima di esportare</string>
     <string name="canvas_clear_title">Cancellare tela?</string>
     <string name="canvas_clear_message">Rimuovere tutti i tratti?</string>
+
+    <!-- Unencrypted .md files from versions up to 3.5.1 -->
+    <string name="legacy_md_title">Eliminare le copie non cifrate?</string>
+    <string name="legacy_md_message">Le versioni precedenti salvavano le note anche in file .md leggibili da chiunque senza password. L\'app non li crea più. Le tue note restano nella cassaforte cifrata. Se hai modificato quei file con un\'altra app, copia prima le modifiche.</string>
+    <string name="legacy_md_delete">Elimina copie non cifrate</string>
+    <string name="legacy_md_not_now">Non ora</string>
+    <string name="legacy_md_deleted">Copie non cifrate eliminate</string>
+    <string name="legacy_md_some_left">Non è stato possibile eliminare alcune copie non cifrate. Controlla la cartella LogitNotes.</string>
+
+    <!-- Note links, graph and .md export -->
+    <string name="graph_title">Grafo</string>
+    <string name="graph_of">Collegamenti di %1$s</string>
+    <string name="graph_size">Grafo con %1$d note e %2$d collegamenti</string>
+    <string name="graph_whole_vault">Mostra tutta la cassaforte</string>
+    <string name="graph_connections">Mostra collegamenti</string>
+    <string name="graph_show_all">Mostra tutto</string>
+    <string name="graph_find">Cerca una nota</string>
+    <string name="graph_no_results">Nessun risultato</string>
+    <string name="graph_empty">Nessuna nota qui</string>
+    <string name="graph_loose">Senza collegamenti: %1$d</string>
+    <string name="graph_missing">Da creare: %1$d</string>
+    <string name="toolbar_link_note">Collega un\'altra nota</string>
+    <string name="export_folder_note">Salva .md in LogitNotes (non cifrato)</string>
+    <string name="export_folder_all">Salva i file .md nella cartella LogitNotes</string>
+    <string name="export_folder_warning">Una copia di ogni nota verrà salvata in LogitNotes, con una cartella per ogni cartella della cassaforte. Chiunque può leggere questi file senza la password. Cambiano solo quando esporti di nuovo, ed eliminare una nota non elimina il suo file.</string>
+    <string name="export_folder_done">Note salvate: %1$d, in %2$s</string>
 </resources>

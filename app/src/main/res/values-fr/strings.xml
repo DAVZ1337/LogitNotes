@@ -18,7 +18,6 @@
     <string name="error_master_password_length">Le mot de passe maître doit contenir au moins 4 caractères</string>
     <string name="default_vault_name">Mon Coffre</string>
     <string name="error_init_vault">Erreur lors de l\'initialisation du coffre</string>
-    <string name="status_folder_configured">Dossier configuré : %1$s</string>
     <string name="error_wrong_password">Mot de passe maître incorrect</string>
     <string name="error_biometric_auth">Erreur d\'authentification biométrique</string>
     <string name="default_new_folder">Nouveau Dossier</string>
@@ -29,7 +28,6 @@
     <string name="default_untitled_note">Note sans titre</string>
     <string name="status_folder_updated">Dossier mis à jour : %1$s</string>
     <string name="status_folder_move_error">Impossible de déplacer le coffre. Le dossier précédent reste utilisé.</string>
-    <string name="status_notes_synced">Notes synchronisées au format .md</string>
     <string name="status_note_deleted">Note supprimée</string>
     <string name="default_note_with_attachment">Note avec pièce jointe</string>
     <string name="default_note_title">Note</string>
@@ -62,14 +60,9 @@
     <string name="lock_open_vault_btn">Ouvrir le Coffre</string>
     <string name="lock_vault_name_label">Nom du Coffre</string>
     <string name="lock_vault_name_placeholder">Ex. Alex, Mon Coffre Secret...</string>
-    <string name="lock_notes_folder_label">Dossier où les notes (.md) seront enregistrées :</string>
-    <string name="lock_pick_explorer_title">Choisir avec l\'Explorateur de Fichiers</string>
-    <string name="lock_selected_folder_prefix">✓ Dossier : %1$s</string>
-    <string name="lock_pick_explorer_desc">Ouvrir le gestionnaire de fichiers pour choisir un dossier</string>
-    <string name="lock_change_picked_folder">Changer de dossier</string>
-    <string name="lock_open_explorer_btn">Ouvrir l\'Explorateur de Fichiers</string>
+    <string name="lock_notes_folder_label">Emplacement du coffre chiffré :</string>
     <string name="lock_documents_title">Dossier Documents par défaut</string>
-    <string name="lock_documents_desc">Enregistre directement dans Documents/LogitNotes</string>
+    <string name="lock_documents_desc">Fichiers chiffrés dans Documents/LogitNotes</string>
     <string name="lock_sandbox_title">Stockage Interne Protégé</string>
     <string name="lock_sandbox_desc">Isolé dans l\'application pour une confidentialité maximale</string>
     <string name="lock_master_password_min">Mot de passe maître (Min. 4 caractères)</string>
@@ -83,7 +76,6 @@
     <string name="lock_biometric_switch_desc">Déverrouillage biométrique rapide et sécurisé</string>
     <string name="lock_create_vault_btn">Créer un Coffre Chiffré</string>
     <string name="lock_footer_crypto">Chiffrement Militaire AES-256-GCM &amp; PBKDF2 (100k itérations)</string>
-    <string name="chosen_folder_fallback">Dossier choisi</string>
 
     <!-- VaultListScreen -->
     <string name="cd_new_note">Nouvelle Note</string>
@@ -168,11 +160,10 @@
     <string name="settings_local_storage_desc">Vos notes sont stockées exclusivement sur votre appareil avec chiffrement AES-256-GCM. Sans serveur, sans télémétrie et sans dépendance externe.</string>
     <string name="settings_crypto_title">Chiffrement Militaire AES-256-GCM</string>
     <string name="settings_crypto_desc">Clé dérivée par PBKDF2 (100 000 itérations)</string>
-    <string name="settings_folder_title">Dossier des Notes (.md)</string>
-    <string name="settings_folder_desc">Chaque note est enregistrée automatiquement en fichier .md standard dans ce dossier, organisé en sous-dossiers :</string>
+    <string name="settings_folder_title">Emplacement du coffre</string>
+    <string name="settings_folder_desc">Vos notes sont enregistrées uniquement chiffrées. Les pièces jointes, PDF et dessins sont enregistrés chiffrés dans ce dossier :</string>
     <string name="settings_active_path">Chemin actif :</string>
     <string name="settings_change_folder">Changer de dossier</string>
-    <string name="settings_sync_md">Synchroniser .md</string>
     <string name="settings_security_title">Sécurité et Verrouillage</string>
     <string name="settings_biometric_title">Déverrouillage Biométrique</string>
     <string name="settings_biometric_desc">Ouvrir par empreinte digitale ou reconnaissance faciale</string>
@@ -192,20 +183,17 @@
     <string name="spec_attachments_count">Pièces jointes</string>
     <string name="spec_disk_size">Taille sur disque</string>
     <string name="spec_save_location">Emplacement</string>
-    <string name="dialog_select_folder_title">Choisir le Dossier des Notes</string>
-    <string name="dialog_select_folder_desc">Choisissez comment enregistrer les fichiers .md :</string>
+    <string name="dialog_select_folder_title">Choisir l\'emplacement du coffre</string>
+    <string name="dialog_select_folder_desc">Choisissez où enregistrer le coffre chiffré :</string>
     <string name="storage_documents_option">Dossier Documents (Documents/LogitNotes)</string>
     <string name="storage_downloads_option">Dossier Téléchargements (Download/LogitNotes)</string>
     <string name="storage_sandbox_option">Stockage Interne Protégé</string>
 
     <!-- VaultFileManager -->
-    <string name="storage_desc_saf">Dossier Explorateur (%1$s)</string>
     <string name="storage_desc_documents">Dossier Documents (%1$s)</string>
     <string name="storage_desc_downloads">Dossier Téléchargements (%1$s)</string>
     <string name="storage_desc_custom">Chemin Personnalisé (%1$s)</string>
     <string name="storage_desc_sandbox">Stockage Interne Protégé (%1$s)</string>
-    <string name="storage_saf_fallback">Dossier dans l\'Explorateur</string>
-    <string name="storage_saf_explorer">Explorateur de Fichiers (%1$s)</string>
 
     <!-- PDF Viewer & Annotator -->
     <string name="pdf_badge_label">PDF</string>
@@ -317,4 +305,30 @@
     <string name="canvas_export_empty">Dessinez avant d\'exporter</string>
     <string name="canvas_clear_title">Effacer la toile ?</string>
     <string name="canvas_clear_message">Supprimer tous les traits ?</string>
+
+    <!-- Unencrypted .md files from versions up to 3.5.1 -->
+    <string name="legacy_md_title">Supprimer les copies non chiffrées ?</string>
+    <string name="legacy_md_message">Les versions précédentes enregistraient aussi vos notes dans des fichiers .md lisibles sans mot de passe. L\'application ne les crée plus. Vos notes restent dans le coffre chiffré. Si vous avez modifié ces fichiers avec une autre application, copiez d\'abord vos changements.</string>
+    <string name="legacy_md_delete">Supprimer les copies non chiffrées</string>
+    <string name="legacy_md_not_now">Pas maintenant</string>
+    <string name="legacy_md_deleted">Copies non chiffrées supprimées</string>
+    <string name="legacy_md_some_left">Certaines copies non chiffrées n\'ont pas pu être supprimées. Vérifiez le dossier LogitNotes.</string>
+
+    <!-- Note links, graph and .md export -->
+    <string name="graph_title">Graphe</string>
+    <string name="graph_of">Connexions de %1$s</string>
+    <string name="graph_size">Graphe avec %1$d notes et %2$d connexions</string>
+    <string name="graph_whole_vault">Voir tout le coffre</string>
+    <string name="graph_connections">Voir les connexions</string>
+    <string name="graph_show_all">Tout afficher</string>
+    <string name="graph_find">Chercher une note</string>
+    <string name="graph_no_results">Aucun résultat</string>
+    <string name="graph_empty">Aucune note ici</string>
+    <string name="graph_loose">Sans connexion : %1$d</string>
+    <string name="graph_missing">À créer : %1$d</string>
+    <string name="toolbar_link_note">Lier une autre note</string>
+    <string name="export_folder_note">Enregistrer .md dans LogitNotes (non chiffré)</string>
+    <string name="export_folder_all">Enregistrer les .md dans le dossier LogitNotes</string>
+    <string name="export_folder_warning">Une copie de chaque note sera enregistrée dans LogitNotes, avec un dossier pour chaque dossier du coffre. N\'importe qui peut lire ces fichiers sans le mot de passe. Ils ne changent que lorsque vous exportez à nouveau, et supprimer une note ne supprime pas son fichier.</string>
+    <string name="export_folder_done">Notes enregistrées : %1$d, dans %2$s</string>
 </resources>

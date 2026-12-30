@@ -37,7 +37,10 @@ class VaultFileManager(
     val storageMutex = Mutex()
 
     companion object {
+        // Versions up to 3.5.1 also wrote every note as a plain .md file and kept its path here
         private const val MD_PATH_PREFIX = "note_md_path_"
+        private const val LEGACY_MD_ROOT = "legacy_md_root"
+        private const val EXPORTED_ID = "id: "
         private val PRIVATE_DIRS = listOf(".attachments", ".pdfs", ".canvases", ".encrypted")
 
         /** Replaces [file] in one step, so readers never see it empty or half written. */
@@ -58,59 +61,27 @@ class VaultFileManager(
     private fun localizedContext(): Context = LocaleHelper.applySavedLocale(context)
 
     fun getVaultLocationType(): String {
-        return prefs.getString("vault_storage_type", "DOCUMENTS") ?: "DOCUMENTS"
+        val type = prefs.getString("vault_storage_type", "DOCUMENTS") ?: "DOCUMENTS"
+        // The folder picker only held the .md files. The encrypted data was always in vaultDir.
+        if (type != "SAF_TREE") return type
+        val documents = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+        return if (vaultDir.startsWith(documents)) "DOCUMENTS" else "SANDBOX"
     }
 
-    fun getVaultTreeUri(): Uri? {
-        val uriStr = prefs.getString("vault_tree_uri", null) ?: return null
-        return try { Uri.parse(uriStr) } catch (_: Exception) { null }
-    }
+    private fun getLegacyTreeUri(): Uri? =
+        prefs.getString("vault_tree_uri", null)?.let(Uri::parse)
 
-    fun getVaultStoragePath(): String {
-        val type = getVaultLocationType()
-        if (type == "SAF_TREE") {
-            return prefs.getString("vault_friendly_path", null)
-                ?: prefs.getString("vault_tree_uri", localizedContext().getString(R.string.storage_saf_fallback))!!
-        }
-        return vaultDir.absolutePath
-    }
+    fun getVaultStoragePath(): String = vaultDir.absolutePath
 
     fun getVaultLocationDescription(): String {
         val locCtx = localizedContext()
-        val type = getVaultLocationType()
         val path = getVaultStoragePath()
-        return when (type) {
-            "SAF_TREE" -> locCtx.getString(R.string.storage_desc_saf, path)
+        return when (getVaultLocationType()) {
             "DOCUMENTS" -> locCtx.getString(R.string.storage_desc_documents, path)
             "DOWNLOADS" -> locCtx.getString(R.string.storage_desc_downloads, path)
             "CUSTOM" -> locCtx.getString(R.string.storage_desc_custom, path)
             else -> locCtx.getString(R.string.storage_desc_sandbox, path)
         }
-    }
-
-    fun setVaultTreeUri(treeUri: Uri, friendlyName: String? = null) {
-        try {
-            context.contentResolver.takePersistableUriPermission(
-                treeUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-        } catch (_: Exception) {}
-
-        val locCtx = localizedContext()
-        val doc = DocumentFile.fromTreeUri(context, treeUri)
-        val name = friendlyName ?: doc?.name ?: locCtx.getString(R.string.chosen_folder_fallback)
-        val friendlyPath = if (treeUri.path?.contains("primary:") == true) {
-            val sub = treeUri.path?.substringAfter("primary:")?.substringBefore("/document") ?: ""
-            "/storage/emulated/0/$sub"
-        } else {
-            locCtx.getString(R.string.storage_saf_explorer, name)
-        }
-
-        prefs.edit()
-            .putString("vault_storage_type", "SAF_TREE")
-            .putString("vault_tree_uri", treeUri.toString())
-            .putString("vault_friendly_path", friendlyPath)
-            .apply()
     }
 
     private fun resolveLocationPath(type: String, customPath: String?): String {
@@ -158,7 +129,6 @@ class VaultFileManager(
         return prefs.edit()
             .putString("vault_storage_type", type)
             .putString("vault_storage_path", path)
-            .remove("vault_tree_uri")
             .commit()
     }
 
@@ -176,6 +146,10 @@ class VaultFileManager(
                     val oldRoot = vaultDir
                     val targetPath = resolveLocationPath(type, customPath)
                     copyPrivateData(oldRoot, File(targetPath), copies)
+                    // The old .md files are not moved, so remember where they are
+                    if (hasLegacyMarkdown() && !prefs.contains(LEGACY_MD_ROOT)) {
+                        prefs.edit().putString(LEGACY_MD_ROOT, oldRoot.absolutePath).apply()
+                    }
                     if (!saveLocation(type, targetPath)) throw IOException("Could not save location")
                     copies.forEach { (source, _) -> source.delete() }
                     true
@@ -238,9 +212,6 @@ class VaultFileManager(
             return dir
         }
 
-    private val notesDir: File
-        get() = vaultDir
-
     private val attachmentsDir: File
         get() = File(vaultDir, ".attachments").apply {
             if (!exists()) mkdirs()
@@ -251,187 +222,66 @@ class VaultFileManager(
             if (!exists()) mkdirs()
         }
 
+    private fun legacyMarkdownPaths(): Map<String, String> =
+        prefs.all.filterKeys { it.startsWith(MD_PATH_PREFIX) }
+            .mapNotNull { (key, value) -> (value as? String)?.let { key.removePrefix(MD_PATH_PREFIX) to it } }
+            .toMap()
+
+    /** True while there are plain .md files written by versions up to 3.5.1. */
+    fun hasLegacyMarkdown(): Boolean = legacyMarkdownPaths().isNotEmpty()
+
+    fun legacyMarkdownIds(): Set<String> = legacyMarkdownPaths().keys
+
     /**
-     * Writes a human-readable Markdown (.md) file organized inside the vault folder.
-     * Supports both direct File writing and Android SAF DocumentTree URI.
+     * Deletes the plain .md file of this note, in the vault folder and in the one chosen with the
+     * folder picker. Its path is only forgotten once no copy is left.
+     *
+     * @return false if a copy could not be deleted.
      */
-    fun writeNoteMarkdownFile(
-        id: String,
-        title: String,
-        content: String,
-        folder: String,
-        tags: List<String>,
-        createdAt: Long,
-        updatedAt: Long
-    ): File? {
-        return try {
-            val targetFolder = if (folder.isNotBlank() && folder != "General") {
-                File(vaultDir, sanitizeFolderName(folder)).apply { if (!exists()) mkdirs() }
-            } else {
-                vaultDir
-            }
-
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-            val createdStr = dateFormat.format(Date(createdAt))
-            val updatedStr = dateFormat.format(Date(updatedAt))
-            val tagsStr = if (tags.isNotEmpty()) tags.joinToString(", ", "[", "]") { "\"$it\"" } else "[]"
-
-            val newFile = chooseMarkdownFile(targetFolder, id, title)
-            val fileName = newFile.name
-
-            // Remove old local file if title or folder changed
-            val oldRelativePath = prefs.getString(MD_PATH_PREFIX + id, null)
-            if (oldRelativePath != null && !isMarkdownPathOfAnotherNote(id, oldRelativePath)) {
-                val oldFile = File(vaultDir, oldRelativePath)
-                if (oldFile.exists() && oldFile.absolutePath != newFile.absolutePath) {
-                    oldFile.delete()
-                }
-            }
-
-            val markdownText = buildString {
-                appendLine("---")
-                appendLine("title: \"${title.replace("\"", "\\\"")}\"")
-                appendLine("folder: \"$folder\"")
-                appendLine("tags: $tagsStr")
-                appendLine("created: \"$createdStr\"")
-                appendLine("updated: \"$updatedStr\"")
-                appendLine("---")
-                appendLine()
-                if (!content.trimStart().startsWith("# ")) {
-                    appendLine("# $title")
-                    appendLine()
-                }
-                appendLine(content)
-            }
-
-            // 1. Write to local file
-            newFile.writeText(markdownText, Charsets.UTF_8)
-            val relativePath = newFile.relativeTo(vaultDir).path
-            prefs.edit().putString(MD_PATH_PREFIX + id, relativePath).apply()
-
-            // 2. If user selected a custom SAF tree folder via File Explorer, sync into it as well!
-            val treeUri = getVaultTreeUri()
-            if (treeUri != null) {
-                try {
-                    val rootDoc = DocumentFile.fromTreeUri(context, treeUri)
-                    if (rootDoc != null && rootDoc.canWrite()) {
-                        val targetDir = if (folder.isNotBlank() && folder != "General") {
-                            rootDoc.findFile(sanitizeFolderName(folder))
-                                ?: rootDoc.createDirectory(sanitizeFolderName(folder))
-                                ?: rootDoc
-                        } else {
-                            rootDoc
-                        }
-                        val existingDoc = targetDir.findFile(fileName)
-                        val noteDoc = existingDoc ?: targetDir.createFile("text/markdown", fileName)
-                        if (noteDoc != null) {
-                            context.contentResolver.openOutputStream(noteDoc.uri, "wt")?.use { os ->
-                                os.write(markdownText.toByteArray(Charsets.UTF_8))
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-
-            newFile
+    fun deleteLegacyMarkdown(id: String): Boolean {
+        val paths = legacyMarkdownPaths()
+        val relativePath = paths[id] ?: return true
+        // Old versions could give two notes the same file. The last one deletes it.
+        val isShared = paths.any { (other, path) -> other != id && path.equals(relativePath, ignoreCase = true) }
+        val deleted = isShared || try {
+            val root = prefs.getString(LEGACY_MD_ROOT, null)?.let(::File) ?: vaultDir
+            val file = File(root, relativePath)
+            // An export the user asked for can now be in the same place
+            val localDeleted = exportedId(file) != null || file.delete() || !file.exists()
+            // Only succeeds when the folder is empty
+            if (localDeleted) file.parentFile?.takeIf { it != root }?.delete()
+            localDeleted && deleteFromLegacyTree(relativePath)
         } catch (e: Exception) {
             e.printStackTrace()
-            null
+            false
         }
-    }
-
-    /** Compared ignoring case, because Android shared storage is case-insensitive. */
-    private fun isMarkdownPathOfAnotherNote(id: String, relativePath: String): Boolean {
-        val ownKey = MD_PATH_PREFIX + id
-        return prefs.all.any { (key, value) ->
-            key.startsWith(MD_PATH_PREFIX) && key != ownKey &&
-                    (value as? String).equals(relativePath, ignoreCase = true)
-        }
-    }
-
-    /** Uses "title.md" when it is free, or a name with the note id when another file has it. */
-    private fun chooseMarkdownFile(targetFolder: File, id: String, title: String): File {
-        val baseName = sanitizeFileName(title.ifBlank { "nota_${id.take(6)}" })
-        val plain = File(targetFolder, "$baseName.md")
-        val plainPath = plain.relativeTo(vaultDir).path
-        val isOwn = plainPath.equals(prefs.getString(MD_PATH_PREFIX + id, null), ignoreCase = true)
-        val isFree = !isMarkdownPathOfAnotherNote(id, plainPath) && (isOwn || !plain.exists())
-        return if (isFree) plain else File(targetFolder, "${baseName}_${id.take(8)}.md")
-    }
-
-    /**
-     * Deletes the Markdown file written for this note, and only that one, locally and in SAF storage
-     */
-    fun deleteNoteMarkdownFile(id: String) {
-        try {
-            val relativePath = prefs.getString(MD_PATH_PREFIX + id, null) ?: return
-            val isShared = isMarkdownPathOfAnotherNote(id, relativePath)
+        if (deleted) {
             prefs.edit().remove(MD_PATH_PREFIX + id).apply()
-            if (isShared) return
-
-            File(vaultDir, relativePath).delete()
-
-            val treeUri = getVaultTreeUri() ?: return
-            var doc = DocumentFile.fromTreeUri(context, treeUri)
-            for (segment in relativePath.split('/', '\\')) {
-                doc = doc?.findFile(segment)
-            }
-            if (doc?.isFile == true) doc.delete()
-        } catch (e: Exception) {
-            e.printStackTrace()
+            if (!hasLegacyMarkdown()) forgetLegacyLocation()
         }
+        return deleted
     }
 
-    /**
-     * Renames a folder in the storage directory and updates all note references
-     */
-    fun renameFolder(oldFolder: String, newFolder: String) {
-        try {
-            val oldSanitized = sanitizeFolderName(oldFolder)
-            val newSanitized = sanitizeFolderName(newFolder)
-            if (oldSanitized == newSanitized) return
-
-            val oldDir = File(vaultDir, oldSanitized)
-            val newDir = File(vaultDir, newSanitized)
-
-            if (oldDir.exists()) {
-                if (!newDir.exists()) {
-                    oldDir.renameTo(newDir)
-                } else {
-                    oldDir.listFiles()?.forEach { file ->
-                        val dest = File(newDir, file.name)
-                        file.renameTo(dest)
-                    }
-                    oldDir.delete()
-                }
-            }
-
-            // SAF Tree folder rename
-            val treeUri = getVaultTreeUri()
-            if (treeUri != null) {
-                val rootDoc = DocumentFile.fromTreeUri(context, treeUri)
-                val oldTreeDoc = rootDoc?.findFile(oldSanitized)
-                if (oldTreeDoc != null && oldTreeDoc.isDirectory) {
-                    oldTreeDoc.renameTo(newSanitized)
-                }
-            }
-
-            // Update cached relative paths in SharedPreferences
-            val allKeys = prefs.all.keys.filter { it.startsWith(MD_PATH_PREFIX) }
-            val editor = prefs.edit()
-            for (key in allKeys) {
-                val path = prefs.getString(key, null)
-                if (path != null && (path.startsWith("$oldSanitized/") || path.startsWith("$oldSanitized\\"))) {
-                    val updatedPath = path.replaceFirst(oldSanitized, newSanitized)
-                    editor.putString(key, updatedPath)
-                }
-            }
-            editor.apply()
-        } catch (e: Exception) {
-            e.printStackTrace()
+    private fun deleteFromLegacyTree(relativePath: String): Boolean {
+        val root = DocumentFile.fromTreeUri(context, getLegacyTreeUri() ?: return true)
+        if (root == null || !root.canWrite()) return false
+        var doc: DocumentFile = root
+        for (segment in relativePath.split('/', '\\')) {
+            doc = doc.findFile(segment) ?: return true
         }
+        return !doc.isFile || doc.delete()
+    }
+
+    private fun forgetLegacyLocation() {
+        getLegacyTreeUri()?.let { uri ->
+            try {
+                context.contentResolver.releasePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {}
+        }
+        prefs.edit().remove("vault_tree_uri").remove("vault_friendly_path").remove(LEGACY_MD_ROOT).apply()
     }
 
     /**
@@ -559,36 +409,92 @@ class VaultFileManager(
         return Triple(title, content, tags)
     }
 
-    /**
-     * Exports a single note as a standard plaintext Markdown (.md) file with metadata
-     */
-    fun exportNoteAsMarkdownFile(note: Note): File {
+    private fun noteAsMarkdown(note: Note): String {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        val createdStr = dateFormat.format(Date(note.createdAt))
-        val updatedStr = dateFormat.format(Date(note.updatedAt))
-        val tagsStr = if (note.tags.isNotEmpty()) note.tags.joinToString(", ", "[", "]") else "[]"
-
-        val markdownContent = buildString {
+        fun quote(text: String) = "\"" + text.replace("\"", "\\\"") + "\""
+        return buildString {
             appendLine("---")
-            appendLine("title: \"${note.title.replace("\"", "\\\"")}\"")
-            appendLine("folder: ${note.folder}")
-            appendLine("tags: $tagsStr")
-            appendLine("created: $createdStr")
-            appendLine("updated: $updatedStr")
+            appendLine("$EXPORTED_ID${note.id}")
+            appendLine("title: ${quote(note.title)}")
+            appendLine("folder: ${quote(note.folder)}")
+            appendLine("tags: [${note.tags.joinToString(", ") { quote(it) }}]")
+            appendLine("created: ${quote(dateFormat.format(Date(note.createdAt)))}")
+            appendLine("updated: ${quote(dateFormat.format(Date(note.updatedAt)))}")
             appendLine("---")
             appendLine()
             appendLine("# ${note.title}")
             appendLine()
             appendLine(note.content)
         }
+    }
 
-        val sanitizedTitle = note.title.take(30)
-            .replace(Regex("[^a-zA-Z0-9_-]"), "_")
-            .ifBlank { "nota_${note.id.take(6)}" }
+    private fun markdownName(note: Note): String =
+        sanitizeFileName(note.title.ifBlank { "nota_${note.id.take(6)}" })
 
-        val exportFile = File(exportDir, "$sanitizedTitle.md")
-        exportFile.writeText(markdownContent, Charsets.UTF_8)
-        return exportFile
+    /**
+     * Exports a single note as a standard plaintext Markdown (.md) file with metadata
+     */
+    fun exportNoteAsMarkdownFile(note: Note): File =
+        File(exportDir, "${markdownName(note)}.md").apply { writeText(noteAsMarkdown(note), Charsets.UTF_8) }
+
+    /** The LogitNotes folder that other apps can open. The protected storage is not visible to them. */
+    private fun visibleRoot(): File =
+        if (getVaultLocationType() == "SANDBOX") File(resolveLocationPath("DOCUMENTS", null)) else vaultDir
+
+    /**
+     * Writes the notes as plain .md files in LogitNotes/<folder>/<title>.md, only when the user asks.
+     * A note exported before is updated, and its file moves if the title or the folder changed.
+     * Files that this export did not write are never replaced.
+     *
+     * @return the LogitNotes folder.
+     */
+    fun exportNotesToFolder(notes: List<Note>): File {
+        val root = visibleRoot()
+        val previous = root.walkTopDown().onEnter { it == root || !it.name.startsWith(".") }
+            .filter { it.isFile && it.extension.equals("md", ignoreCase = true) }
+            .mapNotNull { file -> exportedId(file)?.let { it to file } }
+            .groupBy({ it.first }, { it.second })
+        val written = mutableSetOf<String>()
+        for (note in notes) {
+            val dir = File(root, sanitizeFileName(note.folder.ifBlank { "General" }))
+            if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Could not create ${dir.name}")
+            val target = writeExport(dir, note, written)
+            written += target.path.lowercase()
+            for (old in previous[note.id].orEmpty()) {
+                if (old.path.lowercase() in written) continue
+                old.delete()
+                // Only succeeds when the folder is empty
+                old.parentFile?.takeIf { it != root }?.delete()
+            }
+        }
+        return root
+    }
+
+    private fun writeExport(dir: File, note: Note, written: Set<String>): File {
+        val name = markdownName(note)
+        var error: IOException? = null
+        for (number in 1..100) {
+            val file = File(dir, if (number == 1) "$name.md" else "$name ($number).md")
+            if (file.path.lowercase() in written || (file.exists() && exportedId(file) != note.id)) continue
+            try {
+                file.writeText(noteAsMarkdown(note), Charsets.UTF_8)
+                return file
+            } catch (e: IOException) {
+                // Android hides the files of a previous installation, but their names are still taken
+                error = e
+            }
+        }
+        throw error ?: IOException("Could not write $name")
+    }
+
+    /** The id of the note in a file written by the export, or null for any other file. */
+    private fun exportedId(file: File): String? = try {
+        file.useLines { lines ->
+            val start = lines.take(2).toList()
+            start.getOrNull(1)?.takeIf { start[0] == "---" && it.startsWith(EXPORTED_ID) }?.removePrefix(EXPORTED_ID)
+        }
+    } catch (e: IOException) {
+        null
     }
 
     /**
@@ -596,40 +502,31 @@ class VaultFileManager(
      */
     fun exportEntireVaultAsZip(notes: List<Note>, attachments: List<NoteAttachment>): File {
         val zipFile = File(exportDir, "LogitNotes_Vault_${System.currentTimeMillis()}.zip")
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+        // A ZIP cannot hold the same name twice
+        val used = mutableSetOf<String>()
+        fun unique(dir: String, name: String, extension: String): String =
+            generateSequence(1) { it + 1 }
+                .map { "$dir$name${if (it == 1) "" else " ($it)"}$extension" }
+                .first { used.add(it.lowercase()) }
 
         ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
             for (note in notes) {
                 val folderPrefix = if (note.folder.isNotBlank() && note.folder != "General") {
-                    "${sanitizeFolderName(note.folder)}/"
+                    "${sanitizeFileName(note.folder)}/"
                 } else ""
-
-                val safeTitle = sanitizeFileName(note.title.ifBlank { "nota_${note.id.take(6)}" })
-                val entryPath = "$folderPrefix$safeTitle.md"
-
-                val noteMd = buildString {
-                    appendLine("---")
-                    appendLine("title: \"${note.title.replace("\"", "\\\"")}\"")
-                    appendLine("folder: \"${note.folder}\"")
-                    appendLine("tags: [${note.tags.joinToString(", ") { "\"$it\"" }}]")
-                    appendLine("created: \"${dateFormat.format(Date(note.createdAt))}\"")
-                    appendLine("updated: \"${dateFormat.format(Date(note.updatedAt))}\"")
-                    appendLine("---")
-                    appendLine()
-                    appendLine("# ${note.title}")
-                    appendLine()
-                    appendLine(note.content)
-                }
+                val entryPath = unique(folderPrefix, markdownName(note), ".md")
 
                 zos.putNextEntry(ZipEntry(entryPath))
-                zos.write(noteMd.toByteArray(Charsets.UTF_8))
+                zos.write(noteAsMarkdown(note).toByteArray(Charsets.UTF_8))
                 zos.closeEntry()
             }
 
             for (att in attachments) {
                 val bytes = getDecryptedAttachmentBytes(att)
                 if (bytes != null) {
-                    val entryPath = "attachments/${sanitizeFileName(att.fileName)}"
+                    val name = sanitizeFileName(att.fileName)
+                    val extension = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+                    val entryPath = unique("attachments/", name.removeSuffix(extension), extension)
                     zos.putNextEntry(ZipEntry(entryPath))
                     zos.write(bytes)
                     zos.closeEntry()
@@ -652,11 +549,9 @@ class VaultFileManager(
         return size
     }
 
-    private fun sanitizeFolderName(folder: String): String {
-        return folder.trim().replace(Regex("[^a-zA-Z0-9_ -]"), "_").ifBlank { "General" }
-    }
-
-    fun sanitizeFileName(name: String): String {
-        return name.trim().take(50).replace(Regex("[^a-zA-Z0-9_ -]"), "_").ifBlank { "nota" }
-    }
+    /** Keeps accents and spaces, and takes out what a file name cannot have. */
+    fun sanitizeFileName(name: String): String =
+        name.map { if (it.isISOControl() || it in "\\/:*?\"<>|") '_' else it }.joinToString("")
+            // A name that starts with a dot is hidden, and could be one of PRIVATE_DIRS
+            .trim().trimStart('.').take(60).trimEnd('.', ' ').ifBlank { "nota" }
 }

@@ -18,7 +18,6 @@
     <string name="error_master_password_length">A palavra-passe mestra deve ter pelo menos 4 caracteres</string>
     <string name="default_vault_name">Meu Cofre</string>
     <string name="error_init_vault">Erro ao inicializar o cofre</string>
-    <string name="status_folder_configured">Pasta configurada: %1$s</string>
     <string name="error_wrong_password">Palavra-passe mestra incorreta</string>
     <string name="error_biometric_auth">Erro de autenticação biométrica</string>
     <string name="default_new_folder">Nova Pasta</string>
@@ -29,7 +28,6 @@
     <string name="default_untitled_note">Nota sem título</string>
     <string name="status_folder_updated">Pasta atualizada: %1$s</string>
     <string name="status_folder_move_error">Não foi possível mover o cofre. A pasta anterior continua em uso.</string>
-    <string name="status_notes_synced">Notas sincronizadas no formato .md</string>
     <string name="status_note_deleted">Nota eliminada</string>
     <string name="default_note_with_attachment">Nota com anexo</string>
     <string name="default_note_title">Nota</string>
@@ -62,14 +60,9 @@
     <string name="lock_open_vault_btn">Abrir Cofre</string>
     <string name="lock_vault_name_label">Nome do Cofre</string>
     <string name="lock_vault_name_placeholder">Ex. Alex, O Meu Cofre Secreto...</string>
-    <string name="lock_notes_folder_label">Pasta onde as notas (.md) serão guardadas:</string>
-    <string name="lock_pick_explorer_title">Escolher com Explorador de Ficheiros</string>
-    <string name="lock_selected_folder_prefix">✓ Pasta: %1$s</string>
-    <string name="lock_pick_explorer_desc">Abre o gestor de ficheiros para escolher qualquer pasta</string>
-    <string name="lock_change_picked_folder">Alterar Pasta Escolhida</string>
-    <string name="lock_open_explorer_btn">Abrir Explorador de Ficheiros</string>
+    <string name="lock_notes_folder_label">Onde o cofre cifrado é guardado:</string>
     <string name="lock_documents_title">Pasta Documentos Predefinida</string>
-    <string name="lock_documents_desc">Guarda diretamente em Documents/LogitNotes</string>
+    <string name="lock_documents_desc">Ficheiros cifrados em Documents/LogitNotes</string>
     <string name="lock_sandbox_title">Armazenamento Interno Protegido</string>
     <string name="lock_sandbox_desc">Isolado dentro da aplicação para máxima privacidade</string>
     <string name="lock_master_password_min">Palavra-passe Mestra (Mín. 4 caracteres)</string>
@@ -83,7 +76,6 @@
     <string name="lock_biometric_switch_desc">Desbloqueio biométrico rápido e seguro</string>
     <string name="lock_create_vault_btn">Criar Cofre Cifrado</string>
     <string name="lock_footer_crypto">Cifra Militar AES-256-GCM e PBKDF2 (100k iterações)</string>
-    <string name="chosen_folder_fallback">Pasta escolhida</string>
 
     <!-- VaultListScreen -->
     <string name="cd_new_note">Nova Nota</string>
@@ -168,11 +160,10 @@
     <string name="settings_local_storage_desc">As suas notas são guardadas exclusivamente no armazenamento interno do dispositivo com cifra AES-256-GCM. Sem servidores, sem telemetria e sem dependências externas.</string>
     <string name="settings_crypto_title">Cifra Militar AES-256-GCM</string>
     <string name="settings_crypto_desc">Chave derivada por PBKDF2 (100.000 iterações)</string>
-    <string name="settings_folder_title">Pasta de Notas (.md)</string>
-    <string name="settings_folder_desc">Cada nota é guardada automaticamente como um ficheiro .md padrão dentro desta pasta, organizada em subpastas:</string>
+    <string name="settings_folder_title">Localização do cofre</string>
+    <string name="settings_folder_desc">As suas notas são guardadas apenas cifradas. Os anexos, PDF e desenhos são guardados cifrados nesta pasta:</string>
     <string name="settings_active_path">Caminho ativo:</string>
     <string name="settings_change_folder">Alterar Pasta</string>
-    <string name="settings_sync_md">Sincronizar .md</string>
     <string name="settings_security_title">Segurança e Bloqueio</string>
     <string name="settings_biometric_title">Desbloqueio Biométrico</string>
     <string name="settings_biometric_desc">Abrir com impressão digital ou reconhecimento facial</string>
@@ -192,20 +183,17 @@
     <string name="spec_attachments_count">Anexos</string>
     <string name="spec_disk_size">Tamanho em disco</string>
     <string name="spec_save_location">Local de gravação</string>
-    <string name="dialog_select_folder_title">Selecionar Pasta de Notas</string>
-    <string name="dialog_select_folder_desc">Escolha como deseja guardar os ficheiros .md:</string>
+    <string name="dialog_select_folder_title">Selecionar localização do cofre</string>
+    <string name="dialog_select_folder_desc">Escolha onde guardar o cofre cifrado:</string>
     <string name="storage_documents_option">Pasta Documentos (Documents/LogitNotes)</string>
     <string name="storage_downloads_option">Pasta Transferências (Download/LogitNotes)</string>
     <string name="storage_sandbox_option">Armazenamento Interno Protegido</string>
 
     <!-- VaultFileManager -->
-    <string name="storage_desc_saf">Pasta do Explorador (%1$s)</string>
     <string name="storage_desc_documents">Pasta Documentos (%1$s)</string>
     <string name="storage_desc_downloads">Pasta Transferências (%1$s)</string>
     <string name="storage_desc_custom">Caminho Personalizado (%1$s)</string>
     <string name="storage_desc_sandbox">Armazenamento Interno Protegido (%1$s)</string>
-    <string name="storage_saf_fallback">Pasta no Explorador de Ficheiros</string>
-    <string name="storage_saf_explorer">Explorador de Ficheiros (%1$s)</string>
 
     <!-- PDF Viewer & Annotator -->
     <string name="pdf_badge_label">PDF</string>
@@ -317,4 +305,30 @@
     <string name="canvas_export_empty">Desenhe antes de exportar</string>
     <string name="canvas_clear_title">Limpar tela?</string>
     <string name="canvas_clear_message">Remover todos os traços?</string>
+
+    <!-- Unencrypted .md files from versions up to 3.5.1 -->
+    <string name="legacy_md_title">Apagar as cópias não cifradas?</string>
+    <string name="legacy_md_message">As versões anteriores também guardavam as notas em ficheiros .md que qualquer pessoa pode ler sem palavra-passe. A app já não os cria. As suas notas continuam no cofre cifrado. Se editou esses ficheiros noutra app, copie primeiro as alterações.</string>
+    <string name="legacy_md_delete">Apagar cópias não cifradas</string>
+    <string name="legacy_md_not_now">Agora não</string>
+    <string name="legacy_md_deleted">Cópias não cifradas apagadas</string>
+    <string name="legacy_md_some_left">Não foi possível apagar algumas cópias não cifradas. Verifique a pasta LogitNotes.</string>
+
+    <!-- Note links, graph and .md export -->
+    <string name="graph_title">Grafo</string>
+    <string name="graph_of">Ligações de %1$s</string>
+    <string name="graph_size">Grafo com %1$d notas e %2$d ligações</string>
+    <string name="graph_whole_vault">Ver todo o cofre</string>
+    <string name="graph_connections">Ver ligações</string>
+    <string name="graph_show_all">Ver tudo</string>
+    <string name="graph_find">Procurar uma nota</string>
+    <string name="graph_no_results">Sem resultados</string>
+    <string name="graph_empty">Não há notas aqui</string>
+    <string name="graph_loose">Sem ligações: %1$d</string>
+    <string name="graph_missing">Por criar: %1$d</string>
+    <string name="toolbar_link_note">Ligar outra nota</string>
+    <string name="export_folder_note">Guardar .md em LogitNotes (sem encriptação)</string>
+    <string name="export_folder_all">Guardar os .md na pasta LogitNotes</string>
+    <string name="export_folder_warning">Será guardada uma cópia de cada nota em LogitNotes, com uma pasta para cada pasta do cofre. Qualquer pessoa pode ler estes ficheiros sem a palavra-passe. Só mudam quando exportar de novo, e eliminar uma nota não elimina o seu ficheiro.</string>
+    <string name="export_folder_done">Notas guardadas: %1$d, em %2$s</string>
 </resources>

@@ -3,9 +3,12 @@ package com.example
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.PdfStorageManager
 import com.example.data.VaultFileManager
+import com.example.data.VaultRepository
+import com.example.data.local.VaultDatabase
 import com.example.model.PdfDrawTool
 import com.example.model.PdfStroke
 import com.example.model.PdfStrokePoint
@@ -18,7 +21,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,8 +42,23 @@ class DataLossTest {
     private fun fileManager(crypto: CryptoManager) =
         VaultFileManager(context, crypto).apply { setVaultLocation("SANDBOX") }
 
-    private fun VaultFileManager.writeNote(id: String, title: String, content: String): File =
-        writeNoteMarkdownFile(id, title, content, "General", emptyList(), 0L, 0L)!!
+    /** Leaves a .md file as versions up to 3.5.1 did. */
+    private fun VaultFileManager.addLegacyMarkdown(id: String, relativePath: String): File {
+        context.getSharedPreferences("vault_storage_prefs", Context.MODE_PRIVATE)
+            .edit().putString("note_md_path_$id", relativePath).commit()
+        return File(vaultDir, relativePath).apply {
+            parentFile!!.mkdirs()
+            writeText("plain")
+        }
+    }
+
+    private fun repository(crypto: CryptoManager, files: VaultFileManager) =
+        VaultRepository(
+            context,
+            Room.inMemoryDatabaseBuilder(context, VaultDatabase::class.java).build().vaultDao(),
+            crypto,
+            files
+        )
 
     @Test
     fun `changing the password keeps existing data readable`() {
@@ -60,17 +77,51 @@ class DataLossTest {
     }
 
     @Test
-    fun `notes with the same title get separate markdown files`() {
+    fun `saving a note leaves no readable copy on disk`() = runBlocking {
+        val crypto = unlockedCrypto()
+        val files = fileManager(crypto)
+        val repository = repository(crypto, files)
+
+        val id = repository.saveNote(null, "Zanahoria", "contenido-secreto", "Viajes", emptyList())
+        repository.renameFolder("Viajes", "Lisboa")
+
+        assertEquals("contenido-secreto", repository.getDecryptedNoteById(id)?.content)
+        val written = files.vaultDir.walk().filter { it.isFile }.toList()
+        assertTrue(written.isNotEmpty())
+        written.forEach { file ->
+            assertFalse(file.name, file.name.endsWith(".md") || file.name.contains("Zanahoria"))
+            assertFalse(file.name, file.readText().contains("contenido-secreto"))
+        }
+    }
+
+    @Test
+    fun `old markdown copies are only deleted when the encrypted note is readable`() = runBlocking {
+        val crypto = unlockedCrypto()
+        val files = fileManager(crypto)
+        val repository = repository(crypto, files)
+        val id = repository.saveNote(null, "A", "a", "General", emptyList())
+        val copy = files.addLegacyMarkdown(id, "Viajes/A.md")
+        val onlyCopy = files.addLegacyMarkdown("missing-note", "B.md")
+        val unrelated = File(files.vaultDir, "mine.md").apply { writeText("keep") }
+
+        assertFalse(repository.deleteLegacyMarkdown())
+
+        assertFalse(copy.parentFile!!.exists())
+        assertTrue(onlyCopy.exists())
+        assertTrue(unrelated.exists())
+        assertEquals("a", repository.getDecryptedNoteById(id)?.content)
+    }
+
+    @Test
+    fun `old markdown copies are found after moving the vault`() = runBlocking {
         val files = fileManager(unlockedCrypto())
-        val first = files.writeNote("11111111-a", "Same", "one")
-        val second = files.writeNote("22222222-b", "same", "two")
+        val copy = files.addLegacyMarkdown("id", "A.md")
 
-        assertNotEquals(first.name.lowercase(), second.name.lowercase())
-        assertEquals(first, files.writeNote("11111111-a", "Same", "one edited"))
+        assertTrue(files.changeVaultLocation("CUSTOM", File(context.cacheDir, "moved-md").absolutePath))
+        assertTrue(files.deleteLegacyMarkdown("id"))
 
-        files.deleteNoteMarkdownFile("11111111-a")
-        assertFalse(first.exists())
-        assertTrue(second.readText().contains("two"))
+        assertFalse(copy.exists())
+        assertFalse(files.hasLegacyMarkdown())
     }
 
     @Test
@@ -171,7 +222,7 @@ class DataLossTest {
         runBlocking { viewModel.repository.getDecryptedNoteById(id)?.content }
 
     private fun waitUntil(condition: () -> Boolean) {
-        val deadline = System.currentTimeMillis() + 10_000
+        val deadline = System.currentTimeMillis() + 60_000 // the first wait includes a cold start
         while (System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
             if (condition()) return
