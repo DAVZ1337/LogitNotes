@@ -1,0 +1,29 @@
+name: Actualizar la página del release
+
+# Cambia el texto del release ya publicado. Si la versión aún no lo está, lo pone release.yml.
+on:
+  push:
+    branches: [main]
+    paths: [.github/release-page.md]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the text of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/.*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          if ! gh release view "$version" > /dev/null; then
+            echo "::notice::La versión $version aún no está publicada"
+            exit 0
+          fi
+          bash .github/release-page.sh > "$RUNNER_TEMP/notes.md"
+          gh release edit "$version" --notes-file "$RUNNER_TEMP/notes.md"
