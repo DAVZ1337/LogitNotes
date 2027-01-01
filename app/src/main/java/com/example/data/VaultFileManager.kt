@@ -231,6 +231,27 @@ class VaultFileManager(
             if (!exists()) mkdirs()
         }
 
+    /**
+     * Deletes the encrypted files of the vault. The .md files are left alone, also the ones of
+     * versions up to 3.5.1: without the password they can be the only readable copy.
+     */
+    suspend fun eraseVaultFiles() = storageMutex.withLock {
+        withContext(Dispatchers.IO) {
+            for (root in setOf(vaultDir, File(context.filesDir, "LogitNotes"))) {
+                for (name in PRIVATE_DIRS) {
+                    File(root, name).listFiles().orEmpty().filter { it.isFile }.forEach {
+                        if (!it.delete() && it.exists()) throw IOException("Could not delete ${it.name}")
+                    }
+                }
+            }
+            exportDir.listFiles()?.forEach { it.delete() }
+            val paths = prefs.edit()
+            legacyMarkdownIds().forEach { paths.remove(MD_PATH_PREFIX + it) }
+            paths.apply()
+            forgetLegacyLocation()
+        }
+    }
+
     private fun legacyMarkdownPaths(): Map<String, String> =
         prefs.all.filterKeys { it.startsWith(MD_PATH_PREFIX) }
             .mapNotNull { (key, value) -> (value as? String)?.let { key.removePrefix(MD_PATH_PREFIX) to it } }

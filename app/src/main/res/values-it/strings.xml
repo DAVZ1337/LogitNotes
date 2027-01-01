@@ -70,6 +70,12 @@
     <string name="lock_password_valid_length">✓ Lunghezza valida</string>
     <string name="lock_passwords_match">✓ Le password corrispondono</string>
     <string name="lock_passwords_mismatch">✕ Non corrispondono</string>
+    <string name="forgot_password">Ho dimenticato la password</string>
+    <string name="forgot_password_biometric">Puoi ancora entrare con l\'impronta o il volto. Fallo ed esporta le note prima di cancellare.</string>
+    <string name="forgot_password_message">Le note sono cifrate e nessuno può aprirle senza la password. Puoi cancellare questa cassaforte e crearne un\'altra con una nuova password. Questa azione non può essere annullata.\n\nI file esportati non vengono cancellati.</string>
+    <string name="forgot_password_confirm">Capisco che perderò tutte le note di questa cassaforte</string>
+    <string name="forgot_password_erase">Cancella e ricomincia</string>
+    <string name="forgot_password_error">Impossibile cancellare la cassaforte. Riprova.</string>
     <string name="lock_password_tip">💡 Scegli la tua password personale. Nessuna chiave predefinita.</string>
     <string name="lock_biometric_switch_title">Impronta Digitale o Riconoscimento Facciale</string>
     <string name="lock_biometric_switch_desc">Sblocco biometrico rapido e sicuro</string>

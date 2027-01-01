@@ -70,6 +70,12 @@
     <string name="lock_password_valid_length">✓ Longueur valide</string>
     <string name="lock_passwords_match">✓ Les mots de passe correspondent</string>
     <string name="lock_passwords_mismatch">✕ Ne correspondent pas</string>
+    <string name="forgot_password">J\'ai oublié mon mot de passe</string>
+    <string name="forgot_password_biometric">Vous pouvez encore entrer avec votre empreinte ou votre visage. Faites-le et exportez vos notes avant d\'effacer quoi que ce soit.</string>
+    <string name="forgot_password_message">Les notes sont chiffrées et personne ne peut les ouvrir sans le mot de passe. Vous pouvez effacer ce coffre et en créer un autre avec un nouveau mot de passe. Cette action est irréversible.\n\nLes fichiers que vous avez exportés ne sont pas effacés.</string>
+    <string name="forgot_password_confirm">Je comprends que je perdrai toutes les notes de ce coffre</string>
+    <string name="forgot_password_erase">Effacer et recommencer</string>
+    <string name="forgot_password_error">Impossible d\'effacer le coffre. Réessayez.</string>
     <string name="lock_password_tip">💡 Choisissez votre propre mot de passe personnel. Aucune clé par défaut.</string>
     <string name="lock_biometric_switch_title">Empreinte digitale ou Reconnaissance faciale</string>
     <string name="lock_biometric_switch_desc">Déverrouillage biométrique rapide et sécurisé</string>

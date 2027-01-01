@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.hardware.biometrics.BiometricManager
+import android.view.Window
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -32,6 +34,7 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowBiometricManager
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 /** The one of Robolectric does not look at what the app asks for. */
@@ -73,9 +76,9 @@ class LockScreenTest {
             setAuthenticatorType(type)
         }
 
-    private fun picture(name: String) {
+    private fun picture(name: String, window: Window = compose.activity.window) {
         compose.waitForIdle()
-        val view = compose.activity.window.decorView
+        val view = window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { view.draw(android.graphics.Canvas(bitmap)) }
         File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream()
@@ -113,5 +116,23 @@ class LockScreenTest {
         manager.executePendingTransactions()
         assertNotNull(manager.findFragmentByTag("androidx.biometric.BiometricFragment"))
         picture("9-desbloquear")
+    }
+
+    @Test
+    fun `a forgotten password lets you start over, only after confirming`() {
+        val viewModel = ViewModelProvider(compose.activity)[VaultViewModel::class.java]
+        viewModel.setupVault("Vieja", "first-password", enableBiometric = false)
+        viewModel.lockVault()
+        picture("10-bloqueo")
+        compose.onNodeWithTag("forgot_password_button").performScrollTo().performClick()
+        compose.onNodeWithTag("erase_vault_button").assertIsNotEnabled()
+        compose.onNodeWithTag("erase_vault_understood").performClick()
+        picture("11-olvidada", ShadowDialog.getLatestDialog().window!!)
+        compose.onNodeWithTag("erase_vault_button").performClick()
+        compose.waitUntil(10_000) {
+            compose.waitForIdle()
+            !viewModel.isVaultInitialized.value
+        }
+        compose.onNodeWithTag("setup_password_input").assertExists()
     }
 }

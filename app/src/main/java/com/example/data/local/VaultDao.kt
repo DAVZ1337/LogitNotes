@@ -44,6 +44,12 @@ interface VaultDao {
     @Query("DELETE FROM notes WHERE isArchived = 1")
     suspend fun deleteAllTrashedNotes()
 
+    @Query("DELETE FROM notes")
+    suspend fun deleteAllNotes()
+
+    @Query("DELETE FROM attachments")
+    suspend fun deleteAllAttachments()
+
     @Query("SELECT DISTINCT folder FROM notes WHERE isArchived = 0")
     fun getAllFoldersFlow(): Flow<List<String>>
 

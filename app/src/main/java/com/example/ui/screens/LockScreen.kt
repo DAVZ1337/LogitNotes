@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,10 +31,12 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -137,6 +142,18 @@ fun LockScreen(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null && viewModel.setExportFolder(uri)) exportFolder = viewModel.exportFolderName()
+    }
+
+    var showForgotPassword by remember { mutableStateOf(false) }
+    if (showForgotPassword) {
+        EraseVaultDialog(
+            canUseBiometrics = canUseBiometrics,
+            onClose = { showForgotPassword = false },
+            onErase = {
+                password = ""
+                viewModel.eraseVault()
+            }
+        )
     }
 
     Box(
@@ -337,6 +354,16 @@ fun LockScreen(
                                 text = stringResource(R.string.lock_open_vault_btn),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                             )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        TextButton(
+                            onClick = { showForgotPassword = true },
+                            colors = ButtonDefaults.textButtonColors(contentColor = TextSecondaryMuted),
+                            modifier = Modifier.testTag("forgot_password_button")
+                        ) {
+                            Text(stringResource(R.string.forgot_password))
                         }
                     } else {
                         // ==========================================
@@ -692,4 +719,52 @@ fun LockScreen(
             )
         }
     }
+}
+
+@Composable
+private fun EraseVaultDialog(canUseBiometrics: Boolean, onClose: () -> Unit, onErase: () -> Unit) {
+    var understood by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.forgot_password)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (canUseBiometrics) {
+                    Text(
+                        stringResource(R.string.forgot_password_biometric),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(stringResource(R.string.forgot_password_message))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(understood, role = Role.Checkbox) { understood = it }
+                        .padding(vertical = 8.dp)
+                        .testTag("erase_vault_understood"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = understood, onCheckedChange = null)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(stringResource(R.string.forgot_password_confirm))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onClose(); onErase() },
+                enabled = understood,
+                colors = ButtonDefaults.textButtonColors(contentColor = RoseError),
+                modifier = Modifier.testTag("erase_vault_button")
+            ) {
+                Text(stringResource(R.string.forgot_password_erase))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onClose) { Text(stringResource(android.R.string.cancel)) }
+        }
+    )
 }

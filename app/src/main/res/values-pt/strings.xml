@@ -70,6 +70,12 @@
     <string name="lock_password_valid_length">✓ Comprimento válido</string>
     <string name="lock_passwords_match">✓ Palavras-passe coincidem</string>
     <string name="lock_passwords_mismatch">✕ Não coincidem</string>
+    <string name="forgot_password">Esqueci-me da palavra-passe</string>
+    <string name="forgot_password_biometric">Ainda pode entrar com a impressão digital ou o rosto. Faça-o e exporte as suas notas antes de apagar.</string>
+    <string name="forgot_password_message">As notas estão encriptadas e ninguém as pode abrir sem a palavra-passe. Pode apagar este cofre e criar outro com uma nova palavra-passe. Esta ação não pode ser desfeita.\n\nOs ficheiros que exportou não são apagados.</string>
+    <string name="forgot_password_confirm">Compreendo que vou perder todas as notas deste cofre</string>
+    <string name="forgot_password_erase">Apagar e começar de novo</string>
+    <string name="forgot_password_error">Não foi possível apagar o cofre. Tente de novo.</string>
     <string name="lock_password_tip">💡 Escolha a sua própria palavra-passe pessoal. Sem chaves predefinidas.</string>
     <string name="lock_biometric_switch_title">Impressão Digital ou Reconhecimento Facial</string>
     <string name="lock_biometric_switch_desc">Desbloqueio biométrico rápido e seguro</string>

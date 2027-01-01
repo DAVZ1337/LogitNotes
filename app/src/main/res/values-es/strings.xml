@@ -70,6 +70,12 @@
     <string name="lock_password_valid_length">✓ Longitud válida</string>
     <string name="lock_passwords_match">✓ Contraseñas coinciden</string>
     <string name="lock_passwords_mismatch">✕ No coinciden</string>
+    <string name="forgot_password">He olvidado mi contraseña</string>
+    <string name="forgot_password_biometric">Todavía puedes entrar con tu huella o tu cara. Hazlo y exporta tus notas antes de borrar nada.</string>
+    <string name="forgot_password_message">Las notas están cifradas y sin la contraseña nadie puede abrirlas. Puedes borrar esta bóveda y crear otra con una contraseña nueva. No se puede deshacer.\n\nLos archivos que hayas exportado no se borran.</string>
+    <string name="forgot_password_confirm">Entiendo que perderé todas las notas de esta bóveda</string>
+    <string name="forgot_password_erase">Borrar y empezar de cero</string>
+    <string name="forgot_password_error">No se pudo borrar la bóveda. Inténtalo de nuevo.</string>
     <string name="lock_password_tip">💡 Elige tu propia contraseña personal. No hay claves por defecto.</string>
     <string name="lock_biometric_switch_title">Huella Dactilar o Reconocimiento Facial</string>
     <string name="lock_biometric_switch_desc">Desbloqueo biométrico rápido y seguro</string>
