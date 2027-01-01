@@ -1,0 +1,4 @@
+• Los PDF importados y los escaneados vuelven a guardarse y abrirse después de reinstalar la app.
+• Los PDF con páginas muy grandes ya no cierran la app.
+• Si la bóveda se bloquea mientras eliges un PDF, se abre al desbloquearla.
+• Si un PDF no se puede importar, la app lo avisa.

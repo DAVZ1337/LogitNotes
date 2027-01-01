@@ -272,6 +272,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private var lastBackgroundTimestampMs: Long = 0L
 
+    /** A PDF picked while the vault was locked. It is imported after unlocking. */
+    private var pdfToImport: Uri? = null
+
     // Pending file for ActivityResultContracts.CreateDocument("application/pdf") save-to-device flow
     private val _pendingPdfSaveFile = MutableStateFlow<File?>(null)
     val pendingPdfSaveFile: StateFlow<File?> = _pendingPdfSaveFile.asStateFlow()
@@ -280,6 +283,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         refreshVaultStats()
         if (cryptoManager.isUnlocked) {
             refreshPdfList()
+        }
+        viewModelScope.launch {
+            _isUnlocked.collect { unlocked ->
+                val uri = pdfToImport
+                if (unlocked && uri != null) {
+                    pdfToImport = null
+                    importPdfAndOpen(uri)
+                }
+            }
         }
     }
 
@@ -1117,6 +1129,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun importPdfAndOpen(uri: Uri) {
+        if (!_isUnlocked.value) {
+            // The vault locked itself while the file picker was open
+            pdfToImport = uri
+            return
+        }
         viewModelScope.launch {
             val targetFolder = _selectedFolder.value ?: "General"
             val imported = pdfStorageManager.importPdf(uri, targetFolder)
@@ -1125,7 +1142,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 _currentScreen.value = Screen.PdfAnnotator(imported.id)
                 _statusMessage.value = localizedContext().getString(R.string.pdf_imported_ok)
             } else {
-                _statusMessage.value = localizedContext().getString(R.string.pdf_import_error)
+                showPdfImportError()
             }
         }
     }
@@ -1139,9 +1156,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 _currentScreen.value = Screen.PdfAnnotator(imported.id)
                 _statusMessage.value = localizedContext().getString(R.string.scanner_saved_ok)
             } else {
-                _statusMessage.value = localizedContext().getString(R.string.pdf_import_error)
+                showPdfImportError()
             }
         }
+    }
+
+    private fun showPdfImportError() {
+        val message = localizedContext().getString(R.string.pdf_import_error)
+        _statusMessage.value = message
+        // Only the settings show the status message
+        android.widget.Toast.makeText(getApplication(), message, android.widget.Toast.LENGTH_LONG).show()
     }
 
     suspend fun getDecryptedPdfFile(pdfId: String): File? {
