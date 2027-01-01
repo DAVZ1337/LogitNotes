@@ -1,129 +1,86 @@
-# LogitNotes
+<div align="center">
 
-**Tus notas, tu espacio, tu privacidad.**
+[![LogitNotes para Android](docs/images/portada.png)](https://github.com/DAVZ1337/LogitNotes/releases/latest)
 
-LogitNotes es una aplicación de notas diseñada para ofrecer una experiencia sencilla, privada y completamente local. Organiza tus ideas, escribe, dibuja y trabaja con documentos sin depender de servidores externos.
+# LogitNotes para Android
 
-🌐 **Página web oficial:** https://logitnotes.pages.dev/
+Notas, dibujos y documentos PDF en una bóveda cifrada que no sale de tu móvil.
 
----
+<a href="https://github.com/DAVZ1337/LogitNotes/releases/latest"><img src="docs/images/descargar.png" width="290" alt="Descargar para Android"></a>
 
-## ❄️ Winter Update 2026
+Gratis y de código abierto · Android 7.0 o posterior
 
-La actualización de invierno introduce nuevas herramientas para convertir LogitNotes en un espacio de trabajo más completo.
+[Página web](https://logitnotes.pages.dev/) · [LogitNotes para Windows](https://github.com/DAVZ1337/LogitNotes-Windows) · [Discord](https://discord.gg/absdNhKpA) · [Privacidad](https://davz1337.github.io/logitnotes-privacy/)
 
-### ✏️ Lienzo infinito (Infinite Canvas)
+</div>
 
-- Espacio de trabajo ampliable para escribir y organizar ideas.
-- Libertad para dibujar y colocar contenido.
-- Ideal para esquemas, apuntes, diagramas y planificación.
+## Un vistazo
 
-### 📄 Lector y herramientas PDF
+<table>
+<tr>
+<td width="25%"><img src="docs/images/lista.png" alt="Pantalla principal con las carpetas"></td>
+<td width="25%"><img src="docs/images/nota.png" alt="Nota con tareas y enlaces"></td>
+<td width="25%"><img src="docs/images/lienzo.png" alt="Lienzo infinito con un esquema dibujado"></td>
+<td width="25%"><img src="docs/images/grafo.png" alt="Grafo de notas en modo oscuro"></td>
+</tr>
+<tr>
+<td align="center"><b>Organiza</b><br>Carpetas, etiquetas y búsqueda</td>
+<td align="center"><b>Escribe</b><br>Markdown y listas de tareas</td>
+<td align="center"><b>Dibuja</b><br>Un lienzo sin bordes en cada nota</td>
+<td align="center"><b>Conecta</b><br>Enlaces y grafo de notas</td>
+</tr>
+</table>
 
-- Visualización de documentos PDF.
-- Herramientas para dibujar directamente sobre los documentos.
-- Subrayado y marcado de contenido.
-- Anotaciones y escritura sobre páginas.
-- Exportación de documentos PDF con las anotaciones realizadas.
+## Por qué LogitNotes
 
-### 🖼️ Imágenes y documentos
+- **No puede conectarse a internet.** La app ni siquiera pide ese permiso a Android. No hay cuentas, anuncios ni rastreadores.
+- **Se abre con tu huella.** También con tu contraseña, y se bloquea sola al dejar de usarla.
+- **Dibuja sin límites.** El lienzo infinito tiene boli, lápiz, subrayador y rotulador, y se exporta como imagen o PDF.
+- **Trabaja con tus PDF.** Ábrelos, subráyalos, escribe encima y exporta el resultado.
+- **Escanea con la cámara.** Convierte papeles en PDF, con ajustes de brillo y contraste.
+- **Enlaza tus ideas.** Escribe `[[Título de la nota]]` y mira todas las conexiones en el grafo. Si cambias un título, los enlaces se actualizan.
+- **Llévate tus notas.** Exporta una a `.md` o todas a ZIP, con sus adjuntos, cuando quieras.
 
-- Incorporación de imágenes a tus notas.
-- Trabajo con documentos desde la aplicación.
-- Organización de materiales de estudio.
+La app está en español, inglés, francés, alemán, portugués e italiano, con modo claro y oscuro.
 
----
+## Instalación
 
-## 🔐 Privacidad y seguridad
+1. Descarga el `.apk` de la [última versión](https://github.com/DAVZ1337/LogitNotes/releases/latest).
+2. Ábrelo. Si Android lo pide, permite instalar apps desde el navegador o el gestor de archivos.
+3. Elige tu contraseña y empieza a escribir.
 
-La privacidad es uno de los pilares de LogitNotes.
+Descarga LogitNotes solo desde los enlaces de esta página.
 
-- Almacenamiento local.
-- Funcionamiento offline.
-- Cifrado AES-256-GCM.
-- Derivación de claves mediante PBKDF2.
-- Autenticación biométrica mediante BiometricPrompt.
-- Sin anuncios.
-- Sin analíticas ni rastreadores.
-- Sin necesidad de servidores externos.
+> [!IMPORTANT]
+> Si olvidas la contraseña, las notas no se pueden recuperar. Exporta copias de vez en cuando y guárdalas en un sitio seguro, porque no están cifradas. El ZIP incluye notas y adjuntos; los PDF y los lienzos se exportan uno a uno.
 
-Tus notas permanecen bajo tu control.
+## ¿También en el PC?
 
----
+[LogitNotes para Windows](https://github.com/DAVZ1337/LogitNotes-Windows) importa el ZIP que exportas desde el móvil. Cada app tiene su propia bóveda y no se sincronizan entre sí.
 
-## 📦 Características principales
+Si buscas algo más sencillo para el móvil, prueba [LogitNotes Lite](https://github.com/DAVZ1337/LogitNotes-Lite).
 
-- Creación y organización de notas.
-- Editor de texto.
-- Enlaces entre notas con `[[Título de la nota]]`, que se actualizan al renombrarla, y un grafo con todas las conexiones.
-- Exportación de notas en Markdown (`.md`), sin cifrar y solo cuando se pide, ordenadas en `LogitNotes/<carpeta>/`, dentro de Documentos o de la carpeta que elijas.
-- Exportación de documentos.
-- Adjuntos.
-- Interfaz minimalista.
-- Diseño pensado para mantener una experiencia ligera.
-- Compatibilidad con varios idiomas.
+## Seguridad
 
----
+- Los títulos y el contenido de las notas, los adjuntos, los PDF y los lienzos se cifran con AES-256-GCM.
+- La clave se protege con tu contraseña mediante PBKDF2, y la huella usa BiometricPrompt de Android.
+- Los nombres de las carpetas y las etiquetas no se cifran.
+- Lo que exportas (`.md`, ZIP, PDF o imágenes) sale sin cifrar, y solo cuando tú lo pides.
+- Los permisos que usa son huella, vibración y cámara. La cámara solo hace falta para escanear.
 
-## 📲 Instalación
+Lee la [política de privacidad](https://davz1337.github.io/logitnotes-privacy/).
 
-Puedes descargar LogitNotes desde sus versiones oficiales de GitHub.
+## Para desarrolladores
 
-1. Accede a la sección de [Releases](https://github.com/DAVZ1337/LogitNotes/releases).
-2. Selecciona la versión que quieras instalar.
-3. Descarga el archivo APK disponible en los recursos de la versión.
-4. Abre el archivo en tu dispositivo Android y sigue las instrucciones del sistema.
-
-**Recomendación:** descarga siempre la aplicación desde los canales oficiales.
-
----
-
-## 🛠️ Tecnologías
-
-- Kotlin
-- Android SDK
-- Gradle
-- Material Design 3
-- AES-256-GCM
-- PBKDF2
-- Android BiometricPrompt
-
----
-
-## 🧑‍💻 Compilación
-
-Para compilar el proyecto desde un entorno compatible con Gradle:
+Está hecha con Kotlin, Jetpack Compose y Material Design 3. Para compilarla hacen falta JDK 17 y el SDK de Android:
 
 ```bash
 ./gradlew assembleDebug
+./gradlew testDebugUnitTest
 ```
 
-Para generar una versión de lanzamiento:
+¿Has encontrado un fallo o tienes una idea? [Cuéntalo aquí](https://github.com/DAVZ1337/LogitNotes/issues).
 
-```bash
-./gradlew assembleRelease
-```
+## Licencia
 
----
-
-## 🔗 Enlaces oficiales
-
-| Recurso | Enlace |
-|---|---|
-| Página web | https://logitnotes.pages.dev/ |
-| Código fuente | https://github.com/DAVZ1337/LogitNotes |
-| Releases | https://github.com/DAVZ1337/LogitNotes/releases |
-| Política de privacidad | https://davz1337.github.io/logitnotes-privacy/ |
-| LogitNotes Lite | https://github.com/DAVZ1337/LogitNotes-Lite |
-
----
-
-## 📜 Licencia
-
-LogitNotes se distribuye bajo la licencia **MIT**.
-
-Consulta el archivo `LICENSE` del repositorio para obtener más información.
-
----
-
-**LogitNotes — Simple, privado y bajo tu control.**
+LogitNotes para Android se distribuye bajo la [licencia MIT](LICENSE).
