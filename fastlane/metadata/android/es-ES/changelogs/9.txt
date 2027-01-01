@@ -1,2 +1,2 @@
-- Nuevo: «He olvidado mi contraseña» en la pantalla de bloqueo. Borra la bóveda que ya no puedes abrir y te deja crear otra.
-- Los archivos .md que hayas exportado no se borran.
+• Nuevo: «He olvidado mi contraseña» en la pantalla de bloqueo. Borra la bóveda que ya no puedes abrir y te deja crear otra.
+• Los archivos .md que hayas exportado no se borran.

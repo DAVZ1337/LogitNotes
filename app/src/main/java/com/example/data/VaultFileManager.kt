@@ -270,7 +270,8 @@ class VaultFileManager(
             for (root in setOf(vaultDir, File(context.filesDir, "LogitNotes"))) {
                 for (name in PRIVATE_DIRS) {
                     File(root, name).listFiles().orEmpty().filter { it.isFile }.forEach {
-                        if (!it.delete() && it.exists()) throw IOException("Could not delete ${it.name}")
+                        // Android does not let the app read or delete what a previous installation left here
+                        if (!it.delete() && it.canRead()) throw IOException("Could not delete ${it.name}")
                     }
                 }
             }
