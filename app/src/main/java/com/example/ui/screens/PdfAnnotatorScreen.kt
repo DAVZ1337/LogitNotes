@@ -228,7 +228,7 @@ fun PdfAnnotatorScreen(
                         val w = page.width
                         val h = page.height
                         val maxSide = maxOf(w, h).coerceAtLeast(1)
-                        val renderScale = (1600f / maxSide).coerceIn(1f, 2.5f)
+                        val renderScale = (1600f / maxSide).coerceAtMost(2.5f)
                         val bmpW = (w * renderScale).toInt().coerceAtLeast(1)
                         val bmpH = (h * renderScale).toInt().coerceAtLeast(1)
                         val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)

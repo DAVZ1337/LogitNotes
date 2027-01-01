@@ -201,6 +201,27 @@ class DataLossTest {
     }
 
     @Test
+    fun `pdfs go to internal storage when the index belongs to another installation`() = runBlocking {
+        val crypto = unlockedCrypto()
+        val files = fileManager(crypto).apply {
+            setVaultLocation("CUSTOM", File(context.cacheDir, "shared").absolutePath)
+        }
+        // A folder cannot be opened as a file, like an index that Android does not let the app read
+        val foreign = File(files.vaultDir, ".pdfs/index.enc").apply { mkdirs() }
+        val internal = File(context.filesDir, "LogitNotes/.pdfs").apply { mkdirs() }
+        File(internal, "index.enc").writeText(crypto.encryptString("""[{"id":"p","title":"t"}]"""))
+        val pdfs = PdfStorageManager(context, crypto, files)
+
+        assertTrue(pdfs.renamePdf("p", "renamed"))
+        assertEquals(listOf("renamed"), pdfs.loadPdfList().map { it.title })
+        assertTrue(foreign.exists())
+
+        // Moving the vault must not touch them either
+        assertTrue(files.changeVaultLocation("SANDBOX"))
+        assertEquals(listOf("renamed"), pdfs.loadPdfList().map { it.title })
+    }
+
+    @Test
     fun `a damaged index is rebuilt from the stored pdfs`() = runBlocking {
         val crypto = unlockedCrypto()
         val files = fileManager(crypto)

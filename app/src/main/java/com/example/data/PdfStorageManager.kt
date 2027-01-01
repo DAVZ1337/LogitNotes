@@ -31,16 +31,7 @@ class PdfStorageManager(
     private val fileManager: VaultFileManager
 ) {
     private val pdfsDir: File
-        get() {
-            val preferred = File(fileManager.vaultDir, ".pdfs")
-            return try {
-                if (!preferred.exists()) preferred.mkdirs()
-                if (preferred.exists() && preferred.canWrite()) preferred
-                else File(context.filesDir, "LogitNotes/.pdfs").apply { if (!exists()) mkdirs() }
-            } catch (_: Exception) {
-                File(context.filesDir, "LogitNotes/.pdfs").apply { if (!exists()) mkdirs() }
-            }
-        }
+        get() = fileManager.pdfsDirFor(fileManager.vaultDir).apply { if (!exists()) mkdirs() }
 
     private val tempDir: File
         get() = File(context.cacheDir, "pdf_temp").apply {
@@ -222,6 +213,9 @@ class PdfStorageManager(
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        } catch (e: OutOfMemoryError) {
+            e.printStackTrace()
+            null
         }
     }
 
@@ -289,7 +283,8 @@ class PdfStorageManager(
             val encFile = pdfFileFor(pdfId)
             if (!encFile.exists()) return@withStorage null
             val decryptedBytes = cryptoManager.decryptBytes(encFile.readBytes())
-            tempFile.writeBytes(decryptedBytes)
+            // A half-written file would be reused the next time the PDF is opened
+            VaultFileManager.writeAtomically(tempFile, decryptedBytes)
             tempFile
         } catch (e: Exception) {
             e.printStackTrace()
@@ -476,7 +471,7 @@ class PdfStorageManager(
 
                         // Render at ~2x capped at 1600px max dimension for sharp text and bounded memory
                         val maxSide = maxOf(pageW, pageH).coerceAtLeast(1)
-                        val renderScale = (1600f / maxSide).coerceIn(1f, 2f)
+                        val renderScale = (1600f / maxSide).coerceAtMost(2f)
                         val bmpW = (pageW * renderScale).toInt().coerceAtLeast(1)
                         val bmpH = (pageH * renderScale).toInt().coerceAtLeast(1)
 

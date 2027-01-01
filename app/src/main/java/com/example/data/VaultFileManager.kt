@@ -170,11 +170,41 @@ class VaultFileManager(
             }
         }
 
+    /**
+     * The folder with the PDFs of a vault in [root].
+     *
+     * After reinstalling the app, Android does not let it read or replace the files that the
+     * previous installation left in a shared folder, and no PDF could be saved there. The PDFs
+     * then go to internal storage.
+     */
+    fun pdfsDirFor(root: File): File {
+        val preferred = File(root, ".pdfs")
+        val internal = File(context.filesDir, "LogitNotes/.pdfs")
+        return try {
+            if (!preferred.exists()) preferred.mkdirs()
+            val index = File(preferred, "index.enc")
+            val isUsable = when {
+                !preferred.canWrite() -> false
+                index.exists() -> FileInputStream(index).use { true }
+                File(internal, "index.enc").exists() -> false
+                // Android can also hide a file that belongs to the previous installation
+                else -> index.createNewFile() && index.delete()
+            }
+            if (isUsable) preferred else internal
+        } catch (_: IOException) {
+            internal
+        } catch (_: SecurityException) {
+            internal
+        }
+    }
+
     private fun copyPrivateData(oldRoot: File, newRoot: File, copies: MutableList<Pair<File, File>>) {
         for (name in PRIVATE_DIRS) {
             val preferred = File(oldRoot, name)
             // PDFs and canvases live in internal storage when the vault folder is not writable
-            val sourceDir = if (preferred.exists() && preferred.canWrite()) {
+            val sourceDir = if (name == ".pdfs") {
+                pdfsDirFor(oldRoot)
+            } else if (preferred.exists() && preferred.canWrite()) {
                 preferred
             } else {
                 File(context.filesDir, "LogitNotes/$name")

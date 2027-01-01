@@ -1,2 +1,4 @@
-- New: "I forgot my password" on the lock screen. It erases the vault you can no longer open and lets you create another.
-- The .md files you exported are not erased.
+• Imported and scanned PDFs are saved and opened again after reinstalling the app.
+• PDFs with very large pages no longer close the app.
+• If the vault locks while you pick a PDF, it opens once you unlock it.
+• The app tells you when a PDF cannot be imported.
