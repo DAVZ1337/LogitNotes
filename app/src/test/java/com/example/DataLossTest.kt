@@ -61,6 +61,32 @@ class DataLossTest {
         )
 
     @Test
+    fun `a vault with a forgotten password can be replaced by a new one`() = runBlocking {
+        val crypto = unlockedCrypto()
+        crypto.isFlagSecureEnabled = true
+        val files = fileManager(crypto)
+        val repository = repository(crypto, files)
+        val id = repository.saveNote(null, "Vieja", "texto", "Casa", emptyList(), false)
+        val attachment = repository.addAttachmentFromBytes(id, byteArrayOf(1, 2), "a.bin", "application/octet-stream")!!
+        val plain = files.addLegacyMarkdown("x", "Casa/Vieja.md")
+        crypto.lockVault()
+
+        repository.eraseVault()
+
+        val reopened = CryptoManager(context)
+        assertFalse(reopened.isVaultInitialized)
+        assertFalse(reopened.unlockWithPassword("first-password"))
+        assertTrue("settings stay", reopened.isFlagSecureEnabled)
+        assertFalse(File(files.vaultDir, attachment.localRelativePath).exists())
+        assertTrue(File(files.vaultDir, ".encrypted").listFiles().orEmpty().isEmpty())
+        assertTrue("a readable copy is never deleted", plain.exists())
+        assertFalse(files.hasLegacyMarkdown())
+
+        assertTrue(crypto.setupVault("Nueva", "second-password", enableBiometric = false))
+        assertTrue(repository.getActiveNotes().isEmpty())
+    }
+
+    @Test
     fun `changing the password keeps existing data readable`() {
         val crypto = unlockedCrypto()
         val encrypted = crypto.encryptString("secret")

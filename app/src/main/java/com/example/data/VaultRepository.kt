@@ -39,6 +39,18 @@ class VaultRepository(
         deletedNoteIds.clear()
     }
 
+    /**
+     * Deletes a vault whose password is lost. The keys go last, so that if something fails the
+     * vault is still there and this can be tried again.
+     */
+    suspend fun eraseVault() = withContext(Dispatchers.IO) {
+        fileManager.eraseVaultFiles()
+        dao.deleteAllAttachments()
+        dao.deleteAllNotes()
+        clearDecryptedCache()
+        cryptoManager.forgetVault()
+    }
+
     fun invalidateNoteCache(noteId: String) {
         decryptedNotesCache.remove(noteId)
     }

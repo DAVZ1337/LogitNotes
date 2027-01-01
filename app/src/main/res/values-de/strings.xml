@@ -70,6 +70,12 @@
     <string name="lock_password_valid_length">✓ Gültige Länge</string>
     <string name="lock_passwords_match">✓ Passwörter stimmen überein</string>
     <string name="lock_passwords_mismatch">✕ Stimmen nicht überein</string>
+    <string name="forgot_password">Ich habe mein Passwort vergessen</string>
+    <string name="forgot_password_biometric">Du kommst noch mit Fingerabdruck oder Gesicht hinein. Exportiere so deine Notizen, bevor du etwas löschst.</string>
+    <string name="forgot_password_message">Die Notizen sind verschlüsselt und ohne Passwort kann sie niemand öffnen. Du kannst diesen Tresor löschen und einen neuen mit einem neuen Passwort erstellen. Das kann nicht rückgängig gemacht werden.\n\nExportierte Dateien werden nicht gelöscht.</string>
+    <string name="forgot_password_confirm">Ich verstehe, dass ich alle Notizen in diesem Tresor verliere</string>
+    <string name="forgot_password_erase">Löschen und neu beginnen</string>
+    <string name="forgot_password_error">Der Tresor konnte nicht gelöscht werden. Versuche es erneut.</string>
     <string name="lock_password_tip">💡 Wählen Sie Ihr eigenes persönliches Passwort. Keine Standardschlüssel.</string>
     <string name="lock_biometric_switch_title">Fingerabdruck oder Gesichtserkennung</string>
     <string name="lock_biometric_switch_desc">Schnelles und sicheres biometrisches Entsperren</string>

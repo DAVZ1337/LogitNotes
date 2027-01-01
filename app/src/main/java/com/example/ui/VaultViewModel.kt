@@ -419,6 +419,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         graphViews = emptyMap()
     }
 
+    /** Deletes a vault that nobody can open any more, to start with a new one. */
+    fun eraseVault() {
+        if (_isUnlocked.value) return
+        viewModelScope.launch {
+            try {
+                repository.eraseVault()
+                pdfStorageManager.clearTempFiles()
+                appPrefs.edit().remove("custom_folders").apply()
+                _customFolders.value = emptyList()
+                _searchQuery.value = ""
+                _selectedFolder.value = null
+                _selectedTag.value = null
+                _hasLegacyMarkdown.value = false
+                _showLegacyMarkdownPrompt.value = false
+                _unlockError.value = null
+                _isVaultInitialized.value = false
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _unlockError.value = localizedContext().getString(R.string.forgot_password_error)
+            }
+        }
+    }
+
     fun showUnlockError(message: String) {
         _unlockError.value = message
     }

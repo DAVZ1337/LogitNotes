@@ -70,6 +70,12 @@
     <string name="lock_password_valid_length">✓ Valid length</string>
     <string name="lock_passwords_match">✓ Passwords match</string>
     <string name="lock_passwords_mismatch">✕ Do not match</string>
+    <string name="forgot_password">I forgot my password</string>
+    <string name="forgot_password_biometric">You can still get in with your fingerprint or face. Do that and export your notes before erasing anything.</string>
+    <string name="forgot_password_message">The notes are encrypted and nobody can open them without the password. You can erase this vault and create another with a new password. This cannot be undone.\n\nFiles you exported are not erased.</string>
+    <string name="forgot_password_confirm">I understand that I will lose all the notes in this vault</string>
+    <string name="forgot_password_erase">Erase and start over</string>
+    <string name="forgot_password_error">The vault could not be erased. Try again.</string>
     <string name="lock_password_tip">💡 Choose your own personal password. No default keys.</string>
     <string name="lock_biometric_switch_title">Fingerprint or Face Recognition</string>
     <string name="lock_biometric_switch_desc">Fast and secure biometric unlock</string>

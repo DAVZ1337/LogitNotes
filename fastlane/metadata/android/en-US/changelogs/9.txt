@@ -1,0 +1,2 @@
+• New: "I forgot my password" on the lock screen. It erases the vault you can no longer open and lets you create another.
+• The .md files you exported are not erased.

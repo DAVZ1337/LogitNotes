@@ -213,6 +213,27 @@ class CryptoManager(context: Context) {
     }
 
     /**
+     * Forgets the vault and its keys, for when the password is lost. The settings of the app stay.
+     *
+     * @throws IllegalStateException if the change could not be written to disk.
+     */
+    fun forgetVault() {
+        activeSessionKey = null
+        val written = prefs.edit()
+            .remove(PREF_VAULT_INITIALIZED)
+            .remove("vault_name")
+            .remove(PREF_MASTER_SALT)
+            .remove(PREF_WRAPPED_DATA_KEY)
+            .remove(PREF_CANARY_ENCRYPTED)
+            .remove(PREF_BIOMETRIC_ENABLED)
+            .remove(PREF_BIOMETRIC_WRAPPED_KEY)
+            .remove(PREF_BIOMETRIC_IV)
+            .remove(PREF_BIOMETRIC_USES_KEYSTORE)
+            .commit()
+        check(written) { "Could not forget the vault" }
+    }
+
+    /**
      * Locks the vault immediately, zeroing and clearing active session key.
      */
     fun lockVault() {
